@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import Tela from '../componentes/Tela';
 import { Botao, Mensagem, Titulo, Texto, Cartao } from '../componentes/ui';
-import { api } from '../servicos/api';
+import { api, lerCodigoDeTeste } from '../servicos/api';
 import { lerRascunho, limparRascunho, limparRecuperacao, salvarToken } from '../servicos/sessao';
 import { registrarNotificacoes } from '../servicos/notificacoes';
 import { extrairCodigo } from '../servicos/ganchos';
@@ -99,6 +99,7 @@ export default function ConfirmarCodigo() {
       </View>
 
       <Botao tipo="contorno" titulo="Colar código" aoTocar={colar} />
+      {lerCodigoDeTeste() && <Mensagem tipo="ok">Servidor de teste: seu código é {lerCodigoDeTeste()}</Mensagem>}
       {erro && <Mensagem>{erro}</Mensagem>}
       <Botao titulo="Confirmar e entrar" aoTocar={confirmar} desligado={!completo} carregando={confirmando} />
 

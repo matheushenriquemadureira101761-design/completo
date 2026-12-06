@@ -53,6 +53,10 @@ function respostaDemo(caminho, corpo) {
   return { ok: true };
 }
 
+// Código de acesso devolvido pelo servidor de TESTE (vazio em produção).
+let codigoDeTeste = null;
+export const lerCodigoDeTeste = () => codigoDeTeste;
+
 export async function api(caminho, { metodo = 'GET', corpo, autenticado = true } = {}) {
   if (MODO_DEMO) {
     await new Promise((r) => setTimeout(r, 200));
@@ -85,6 +89,8 @@ export async function api(caminho, { metodo = 'GET', corpo, autenticado = true }
   }
   const dados = await r.json().catch(() => ({}));
   if (!r.ok) throw new ErroApi(traduzirErro(dados.erro, r.status), r.status, dados);
+  // Só o servidor em MODO_TESTE devolve o código na resposta (nunca em produção). Guardamos para a tela do código mostrar.
+  if (caminho === '/auth/codigo') codigoDeTeste = dados._codigoTeste ? String(dados._codigoTeste) : null;
   if (metodo === 'GET' && !caminho.startsWith('/auth') && !caminho.startsWith('/me/verificacao')) guardar(`${token ? 'u' : 'v'}:${caminho}`, dados);
   return dados;
 }
