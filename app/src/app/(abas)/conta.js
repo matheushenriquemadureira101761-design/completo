@@ -43,6 +43,7 @@ function PerfilDaConta({ usuario, aoMudar }) {
           <Text style={{ fontFamily: fonte.forte, fontSize: 14, color: cor.texto }}>{atual === o.valor ? '✓ ' : ''}{o.titulo}</Text>
         </Pressable>
       ))}
+      <Mensagem tipo="aviso">Quem escolhe "Os dois" vê todas as áreas do app, e isso pode deixar a tela cheia de informação se você não presta serviço. Se você presta serviço e também quer contratar, ou contrata e também quer oferecer, escolha "Os dois". Dá para mudar quando quiser em Minha conta.</Mensagem>
       {erro && <Mensagem>{erro}</Mensagem>}
     </View>
   );
