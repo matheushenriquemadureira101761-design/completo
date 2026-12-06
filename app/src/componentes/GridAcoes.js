@@ -18,23 +18,26 @@ function Acao({ titulo, acao, aoTocar, principal = false }) {
 }
 
 // O modelo vem da escolha da equipe no painel (ver tema.js): 'cartoes' (padrão), 'lista' ou 'blocos'.
-export default function GridAcoes({ aoTocar }) {
+// precisa / oferece: o lado da conta. Quem só oferece não vê "Encontrar"; quem só precisa não vê "Anunciar". Os dois lados só para quem tem os dois (plano Pró) ou visitante.
+export default function GridAcoes({ aoTocar, precisa = true, oferece = true }) {
   const abrir = (c, verbo) => aoTocar({ verbo, titulo: c.tipo });
+  const toqueGeral = precisa ? 'Preciso' : 'Ofereço';
+  const doisLados = precisa && oferece;
 
   if (modelo.grade === 'lista') {
     return (
       <View style={estilos.lista}>
         {CATEGORIAS.map((c, i) => (
-          <Pressable key={c.id} onPress={() => abrir(c, 'Preciso')} accessibilityRole="button" accessibilityLabel={`${c.titulo}. ${c.resumo}`}
+          <Pressable key={c.id} onPress={() => abrir(c, toqueGeral)} accessibilityRole="button" accessibilityLabel={`${c.titulo}. ${c.resumo}`}
             style={({ pressed }) => [estilos.linha, i > 0 && estilos.linhaBorda, pressed && { opacity: 0.78 }]}>
             <View style={estilos.icone}><Icone nome={c.icone} cor={cor.verde} t={21} /></View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={estilos.titulo}>{c.titulo}</Text>
               <Text style={estilos.resumo}>{c.resumo}</Text>
             </View>
-            <Pressable onPress={() => abrir(c, 'Ofereço')} accessibilityRole="button" accessibilityLabel={`Anunciar ${c.tipo}`} hitSlop={8}>
+            {doisLados && <Pressable onPress={() => abrir(c, 'Ofereço')} accessibilityRole="button" accessibilityLabel={`Anunciar ${c.tipo}`} hitSlop={8}>
               <Text style={estilos.linhaAnunciar}>Anunciar</Text>
-            </Pressable>
+            </Pressable>}
           </Pressable>
         ))}
       </View>
@@ -45,14 +48,14 @@ export default function GridAcoes({ aoTocar }) {
     return (
       <View style={estilos.blocos}>
         {CATEGORIAS.map((c) => (
-          <Pressable key={c.id} onPress={() => abrir(c, 'Preciso')} accessibilityRole="button" accessibilityLabel={`${c.titulo}. ${c.resumo}`}
+          <Pressable key={c.id} onPress={() => abrir(c, toqueGeral)} accessibilityRole="button" accessibilityLabel={`${c.titulo}. ${c.resumo}`}
             style={({ pressed }) => [estilos.bloco, pressed && { opacity: 0.78 }]}>
             <View style={estilos.icone}><Icone nome={c.icone} cor={cor.verde} t={24} /></View>
             <Text style={estilos.titulo}>{c.titulo}</Text>
             <Text style={estilos.resumo}>{c.resumo}</Text>
-            <Pressable onPress={() => abrir(c, 'Ofereço')} accessibilityRole="button" accessibilityLabel={`Anunciar ${c.tipo}`} hitSlop={8}>
+            {doisLados && <Pressable onPress={() => abrir(c, 'Ofereço')} accessibilityRole="button" accessibilityLabel={`Anunciar ${c.tipo}`} hitSlop={8}>
               <Text style={estilos.linhaAnunciar}>Anunciar</Text>
-            </Pressable>
+            </Pressable>}
           </Pressable>
         ))}
       </View>
@@ -71,8 +74,8 @@ export default function GridAcoes({ aoTocar }) {
             </View>
           </View>
           <View style={estilos.acoes}>
-            <Acao titulo="Encontrar" acao={{ verbo: 'Preciso', titulo: c.tipo }} aoTocar={aoTocar} principal />
-            <Acao titulo="Anunciar" acao={{ verbo: 'Ofereço', titulo: c.tipo }} aoTocar={aoTocar} />
+            {precisa && <Acao titulo="Encontrar" acao={{ verbo: 'Preciso', titulo: c.tipo }} aoTocar={aoTocar} principal />}
+            {oferece && <Acao titulo="Anunciar" acao={{ verbo: 'Ofereço', titulo: c.tipo }} aoTocar={aoTocar} principal={!precisa} />}
           </View>
         </View>
       ))}

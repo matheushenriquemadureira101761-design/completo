@@ -11,20 +11,23 @@ const ABAS = [
   ['inicio', 'Início'], ['buscar', 'Buscar'], ['pedidos', 'Pedidos'], ['anunciar', 'Anunciar'], ['conta', 'Conta'],
 ];
 
+// Lê o perfil da conta (oferece / precisa). Roda ao abrir e a cada troca de aba, para a barra acertar logo depois do cadastro ou do login.
+async function atualizarPerfil() {
+  if (!(await obterToken())) { if (lerPerfilAtual()) definirPerfilAtual(null); return; }
+  try { const r = await api('/me'); definirPerfilAtual({ oferece: Boolean(r?.usuario?.fornecedor), precisa: Boolean(r?.usuario?.contratante) }); } catch { /* sem rede: mantém */ }
+}
+
 export default function LayoutAbas() {
   // Para deixar o app simples: quem só precisa de serviço não vê "Anunciar"; quem só oferece não vê "Buscar". Visitante vê tudo.
   const [perfil, setPerfil] = useState(lerPerfilAtual());
   useEffect(() => {
     const sair = ouvirPerfilAtual(setPerfil);
-    (async () => {
-      if (!(await obterToken())) return;
-      try { const r = await api('/me'); definirPerfilAtual({ oferece: Boolean(r?.usuario?.fornecedor), precisa: Boolean(r?.usuario?.contratante) }); } catch { /* sem rede: mostra tudo */ }
-    })();
+    atualizarPerfil();
     return sair;
   }, []);
   const escondida = (nome) => Boolean(perfil) && ((nome === 'anunciar' && !perfil.oferece) || (nome === 'buscar' && !perfil.precisa));
   return (
-    <Tabs screenOptions={{
+    <Tabs screenListeners={{ focus: () => { atualizarPerfil(); } }} screenOptions={{
       headerShown: false,
       tabBarActiveTintColor: cor.dourado,
       tabBarInactiveTintColor: '#7B857E',

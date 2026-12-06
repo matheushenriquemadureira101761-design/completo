@@ -195,7 +195,7 @@ export default function Inicio() {
         </>)}
 
         <View style={estilos.secaoLinha}><Text style={estilos.tituloSecao}>Explore por categoria</Text></View>
-        <GridAcoes aoTocar={abrirAcao} />
+        <GridAcoes aoTocar={abrirAcao} precisa={precisa} oferece={oferece} />
         {erro ? <View style={{ padding: 16 }}><Text style={{ color: cor.erro, fontFamily: fonte.normal, fontSize: 13 }}>{erro}</Text></View> : null}
       </ScrollView>
     </View>
