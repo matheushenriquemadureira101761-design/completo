@@ -32,12 +32,12 @@ export async function subirApp() {
   }
   // A conta criada aqui já passou dos 7 dias de teste, ou seja, está no plano Gratuito (a maioria dos testes é sobre as regras do Gratuito).
   // Para testar quem acabou de entrar (teste = vantagens do Básico), passe { emTeste: true }.
-  async function entrar(numero, perfil = 'contratante', nome = 'João Pereira', { emTeste = false } = {}) {
+  async function entrar(numero, perfil = 'contratante', nome = 'João Pereira', { emTeste = false, perfilReal } = {}) {
     const c = await api('POST', '/auth/codigo', { whatsapp: numero, canal: 'whatsapp' });
     assert.equal(c.status, 200, JSON.stringify(c.dados));
     const v = await api('POST', '/auth/verificar', { whatsapp: numero, codigo: c.dados._codigoTeste });
     assert.equal(v.status, 200, JSON.stringify(v.dados));
-    const f = await api('POST', '/auth/concluir', { passe: v.dados.passe, perfil, nome, cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true, plataforma: 'android' });
+    const f = await api('POST', '/auth/concluir', { passe: v.dados.passe, perfil: perfilReal ?? 'ambos', nome, cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true, plataforma: 'android' });
     assert.equal(f.status, 200, JSON.stringify(f.dados));
     const me = await api('GET', '/me', null, f.dados.token);
     assert.equal(me.status, 200, JSON.stringify(me.dados));

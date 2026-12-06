@@ -83,6 +83,9 @@ export default function Inicio() {
   }
 
   const nome = primeiroNome(usuario?.nome);
+  // Quem tem conta vê só o que combina com o perfil escolhido; visitante vê tudo para conhecer.
+  const oferece = !usuario || Boolean(usuario.fornecedor);
+  const precisa = !usuario || Boolean(usuario.contratante);
 
   return (
     <View style={{ flex: 1, backgroundColor: cor.fundo }}>
@@ -133,29 +136,29 @@ export default function Inicio() {
           ))}
         </View>
 
-        <Pressable accessibilityRole="button" onPress={() => router.push('/preciso')} style={({ pressed }) => [estilos.precisoCard, pressed && { opacity: 0.9 }]}>
+        {precisa && <Pressable accessibilityRole="button" onPress={() => router.push('/preciso')} style={({ pressed }) => [estilos.precisoCard, pressed && { opacity: 0.9 }]}>
           <View style={{ flex: 1 }}>
             <Text style={estilos.precisoTitulo}>Preciso de uma máquina ou serviço</Text>
             <Text style={estilos.precisoSub}>Conte o que precisa e quem tem responde com um valor.</Text>
           </View>
           <Text style={estilos.precisoSeta}>›</Text>
-        </Pressable>
+        </Pressable>}
 
         <View style={estilos.atalhos}>
           <Pressable accessibilityRole="button" onPress={() => router.push('/estrada')} style={({ pressed }) => [estilos.atalho, pressed && { opacity: 0.85 }]}>
             <Icone nome="rota" cor={cor.verde} t={20} />
-            <View style={{ flex: 1 }}><Text style={estilos.atalhoTexto}>Na Estrada</Text><Text style={estilos.atalhoSub}>Publique sua rota</Text></View>
+            <View style={{ flex: 1 }}><Text style={estilos.atalhoTexto}>Na Estrada</Text><Text style={estilos.atalhoSub}>{oferece ? 'Publique sua rota' : 'Avisos de motoristas'}</Text></View>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/cargas')} style={({ pressed }) => [estilos.atalho, pressed && { opacity: 0.85 }]}>
+          {precisa && <Pressable accessibilityRole="button" onPress={() => router.push('/cargas')} style={({ pressed }) => [estilos.atalho, pressed && { opacity: 0.85 }]}>
             <Icone nome="fretes" cor={cor.verde} t={20} />
             <View style={{ flex: 1 }}><Text style={estilos.atalhoTexto}>Minhas cargas</Text><Text style={estilos.atalhoSub}>Receba ofertas</Text></View>
-          </Pressable>
+          </Pressable>}
         </View>
 
-        <Pressable accessibilityRole="button" onPress={() => router.push('/calculadora-frete')} style={({ pressed }) => [estilos.atalho, { marginTop: 12, marginHorizontal: 20 }, pressed && { opacity: 0.85 }]}>
+        {oferece && <Pressable accessibilityRole="button" onPress={() => router.push('/calculadora-frete')} style={({ pressed }) => [estilos.atalho, { marginTop: 12, marginHorizontal: 20 }, pressed && { opacity: 0.85 }]}>
           <Icone nome="fretes" cor={cor.verde} t={20} />
           <View style={{ flex: 1 }}><Text style={estilos.atalhoTexto}>Calculadora de frete</Text><Text style={estilos.atalhoSub}>Quanto cobrar pela viagem</Text></View>
-        </Pressable>
+        </Pressable>}
 
         <Pressable accessibilityRole="button" onPress={() => router.push('/guia')} style={({ pressed }) => [estilos.atalho, { marginTop: 12, marginHorizontal: 20 }, pressed && { opacity: 0.85 }]}>
           <Icone nome="servicos" cor={cor.verde} t={20} />

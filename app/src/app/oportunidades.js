@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import ExigePerfil, { usePerfil } from '../componentes/ExigePerfil';
 import { View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Tela from '../componentes/Tela';
@@ -51,6 +52,7 @@ function Cartao({ d, aoMudar }) {
 
 /** Oportunidades: pedidos de quem precisa do que você oferece, perto de você. */
 export default function Oportunidades() {
+  const perfil = usePerfil();
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState(null);
   const carregar = useCallback(() => {
@@ -59,6 +61,7 @@ export default function Oportunidades() {
   useFocusEffect(carregar);
   return (
     <Tela compacto titulo="Oportunidades" subtitulo="Quem precisa do que você oferece">
+      <ExigePerfil lado="oferece" perfil={perfil}>
       <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
       {erro && <Mensagem>{erro}</Mensagem>}
       {dados === null && !erro && <ActivityIndicator color={cor.dourado} />}
@@ -66,6 +69,7 @@ export default function Oportunidades() {
       {dados?.semAnuncios && <Botao titulo="Anunciar agora" aoTocar={() => router.replace('/(abas)/anunciar')} />}
       {dados && !dados.semAnuncios && dados.itens.length === 0 && <Texto centro>Nenhum pedido por perto agora. Quando alguém precisar do que você oferece, você recebe um aviso.</Texto>}
       {dados?.itens?.map((d) => <Cartao key={d.id} d={d} aoMudar={carregar} />)}
+      </ExigePerfil>
     </Tela>
   );
 }

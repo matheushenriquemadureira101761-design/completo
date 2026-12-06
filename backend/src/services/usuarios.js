@@ -1,3 +1,4 @@
+import { flagsDoPerfil } from '../lib/perfil.js';
 import { validarTextos } from './perfil.js';
 import { cancelarCobrancaAutomatica } from './pagamento/index.js';
 import { consulta, transacao } from '../db.js';
@@ -26,7 +27,7 @@ export function numeroValido(whatsapp) {
  * - número novo: cria a conta e começa o teste grátis de 7 dias;
  * - número que já tem conta: entra nela (e acrescenta o outro perfil, se a pessoa escolheu um diferente).
  */
-export async function concluirEntrada({ passe, nome, cidade, uf, email, senha, aceiteTermos, plataforma }) {
+export async function concluirEntrada({ passe, nome, cidade, uf, email, senha, aceiteTermos, plataforma, perfil }) {
   // Usuário único: toda conta já nasce habilitada para contratar e oferecer.
   // A separação por perfil não é mais pedida no cadastro.
   return transacao(async (db) => {
@@ -36,8 +37,15 @@ export async function concluirEntrada({ passe, nome, cidade, uf, email, senha, a
     if (existente) {
       if (existente.suspenso_em) throw new ErroApp(403, 'Esta conta está suspensa por descumprir os Termos de Uso. Fale com o suporte.', 'conta_suspensa');
       // Garante que contas antigas ganhem os dois perfis (usuário único).
-      if (!existente.contratante || !existente.fornecedor) {
+      if (!existente.contratante && !existente.fornecedor) { // conta sem nenhum perfil (muito antiga): libera os dois; quem já escolheu fica como está
         await db.query('UPDATE usuarios SET contratante = TRUE, fornecedor = TRUE WHERE id = $1', [existente.id]);
+      }
+      // Se a pessoa escolheu um perfil que ainda não tinha, ele é acrescentado (nunca tira o que já tinha).
+      if (perfil) {
+        const f = flagsDoPerfil(perfil);
+        if ((f.contratante && !existente.contratante) || (f.fornecedor && !existente.fornecedor)) {
+          await db.query('UPDATE usuarios SET contratante = contratante OR $2, fornecedor = fornecedor OR $3 WHERE id = $1', [existente.id, f.contratante, f.fornecedor]);
+        }
       }
       const token = await criarSessao(db, existente.id, plataforma);
       return { token, novo: false, usuarioId: existente.id };
@@ -60,7 +68,7 @@ export async function concluirEntrada({ passe, nome, cidade, uf, email, senha, a
     const { rows } = await db.query(
       `INSERT INTO usuarios (whatsapp, nome, email, contratante, fornecedor, cidade, uf, fuso, senha_hash, versao_termos, aceite_termos_em, teste_inicio, teste_fim)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), $11, $12) RETURNING *`,
-      [whatsapp, String(nome).trim(), email ? String(email).trim() : null, true, true,
+      [whatsapp, String(nome).trim(), email ? String(email).trim() : null, flagsDoPerfil(perfil).contratante, flagsDoPerfil(perfil).fornecedor,
         cidade, uf, fuso, senha ? embaralhar(senha) : null, config.versaoTermos, hoje, testeFim],
     );
     await db.query('INSERT INTO testes_usados (whatsapp_hash) VALUES ($1) ON CONFLICT DO NOTHING', [resumo(whatsapp)]);
@@ -163,6 +171,14 @@ export async function atualizarPerfil(usuario, { profissao, cnpj, telefone, nome
     await consulta(`UPDATE usuarios SET ${nomes.map((c, i) => `${c} = $${i + 2}`).join(', ')} WHERE id = $1`, [usuario.id, ...nomes.map((c) => campos[c])]);
   }
   return perfilPublico({ ...usuario, ...campos });
+}
+
+/** A pessoa troca o que faz na plataforma (oferece / precisa / ambos). Não apaga nada do que ela já publicou. */
+export async function definirPerfil(usuario, perfil) {
+  if (!['oferece', 'precisa', 'ambos'].includes(perfil)) flagsDoPerfil('invalido'); // lança o erro com a mensagem certa
+  const f = flagsDoPerfil(perfil);
+  await consulta('UPDATE usuarios SET contratante = $2, fornecedor = $3 WHERE id = $1', [usuario.id, f.contratante, f.fornecedor]);
+  return { contratante: f.contratante, fornecedor: f.fornecedor };
 }
 
 export function perfilPublico(u) {

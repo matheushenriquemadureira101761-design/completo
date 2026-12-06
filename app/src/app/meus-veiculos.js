@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import ExigePerfil, { usePerfil } from '../componentes/ExigePerfil';
 import { View, Text, Image, Alert, ActivityIndicator, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Tela from '../componentes/Tela';
@@ -16,6 +17,7 @@ function situacao(v) {
 }
 
 export default function MeusVeiculos() {
+  const perfil = usePerfil();
   const [lista, setLista] = useState(null);
   const [erro, setErro] = useState(null);
   const carregar = useCallback(async () => {
@@ -32,6 +34,7 @@ export default function MeusVeiculos() {
 
   return (
     <Tela compacto titulo="Meus veículos" subtitulo="Cadastre uma vez, use em todos os anúncios">
+      <ExigePerfil lado="oferece" perfil={perfil}>
       <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
       {erro && <Mensagem>{erro}</Mensagem>}
       {lista === null && !erro && <ActivityIndicator color={cor.dourado} />}
@@ -54,6 +57,7 @@ export default function MeusVeiculos() {
         );
       })}
       <Botao titulo="Cadastrar veículo" aoTocar={() => router.push('/veiculo/novo')} />
+      </ExigePerfil>
     </Tela>
   );
 }

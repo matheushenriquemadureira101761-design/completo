@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import ExigePerfil, { usePerfil } from '../componentes/ExigePerfil';
 import { View, Text, Pressable, ScrollView, Alert, ActivityIndicator, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Tela from '../componentes/Tela';
@@ -23,6 +24,7 @@ function Opcao({ ativo, titulo, aoTocar }) {
 
 /** Na Estrada: publicar a rota em poucos toques e ver as cargas que combinam com o retorno. */
 export default function Estrada() {
+  const perfil = usePerfil();
   const [veiculos, setVeiculos] = useState(null);
   const [rotas, setRotas] = useState(null);
   const [veiculoId, setVeiculoId] = useState(null);
@@ -78,6 +80,7 @@ export default function Estrada() {
   return (
     <Tela compacto titulo="Na Estrada" subtitulo="Publique sua rota e ache carga para o retorno">
       <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
+      <ExigePerfil lado="oferece" perfil={perfil}>
       {veiculos === null && !erro && <ActivityIndicator color={cor.dourado} />}
       {veiculos?.length === 0 && (
         <View style={estilos.cartao}>
@@ -103,7 +106,9 @@ export default function Estrada() {
         {erro && <Mensagem>{erro}</Mensagem>}
         <Botao titulo="Publicar rota" aoTocar={publicar} carregando={enviando} desligado={!pronto} />
       </>)}
+      </ExigePerfil>
 
+      <ExigePerfil lado="precisa" perfil={perfil}>
       <Text style={estilos.secao}>Avise-me quando passar motorista</Text>
       <View style={estilos.cartao}>
         {typeof automatico?.receber === 'boolean' && (
@@ -124,6 +129,7 @@ export default function Estrada() {
         <View style={estilos.linha}>{[50, 100, 200].map((k) => <Opcao key={k} ativo={raioAlerta === k} titulo={`${k} km`} aoTocar={() => setRaioAlerta(k)} />)}</View>
         <Botao tipo="contorno" titulo="Criar alerta" aoTocar={criarAlerta} desligado={!cidadeAlerta} />
       </View>
+      </ExigePerfil>
 
       {rotas?.length > 0 && <Text style={estilos.secao}>Minhas rotas</Text>}
       {rotas?.map((r) => (

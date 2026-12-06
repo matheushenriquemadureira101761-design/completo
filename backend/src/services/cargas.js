@@ -1,4 +1,5 @@
 // Cargas abertas (demanda de transporte) e o interesse dos motoristas. Aceitar o interesse cria a operação.
+import { exigirPerfil } from '../lib/perfil.js';
 import { consulta, transacao } from '../db.js';
 import { ErroApp, conferirValorVisto } from '../lib/erros.js';
 import { agoraLocal, somarDias, diferencaDias, formatarDataBR } from '../lib/datas.js';
@@ -27,6 +28,7 @@ function paraTela(c, hoje, extra = {}) {
 
 /** Publica uma carga aberta. Conta como "pedido de transporte ativo" no limite do plano Gratuito. */
 export async function publicarCarga(usuario, { carga, pesoKg = null, origemCidade, origemUf, destinoCidade, destinoUf, dataDesejada, dataFim = null }) {
+  exigirPerfil(usuario, 'precisa');
   if (!CARGAS[carga]) throw new ErroApp(400, 'Escolha o tipo de carga na lista.', 'carga');
   const origem = lugar(origemCidade, origemUf, 'origem');
   const destino = lugar(destinoCidade, destinoUf, 'destino');
@@ -143,6 +145,7 @@ export async function convidarMotorista(usuario, cargaId, { rotaId }) {
 
 /** O motorista diz "levo essa carga" por um valor. É uma oferta: quem publicou a carga aceita ou recusa. */
 export async function registrarInteresse(usuario, cargaId, { veiculoId, rotaId = null, valorCentavos }) {
+  exigirPerfil(usuario, 'oferece');
   const valor = Number(valorCentavos);
   if (!Number.isInteger(valor) || valor <= 0 || valor > 100000000) throw new ErroApp(400, 'Confira o valor.', 'valor');
   const hoje = agoraLocal(usuario.fuso).data;

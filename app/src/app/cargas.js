@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import ExigePerfil, { usePerfil } from '../componentes/ExigePerfil';
 import { View, Text, Pressable, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Tela from '../componentes/Tela';
@@ -25,6 +26,7 @@ function Opcao({ ativo, titulo, aoTocar }) {
 
 /** Cargas abertas: quem precisa de transporte publica e os motoristas na estrada fazem ofertas. */
 export default function Cargas() {
+  const perfil = usePerfil();
   const [lista, setLista] = useState(null);
   const [ofertas, setOfertas] = useState([]);
   const [novo, setNovo] = useState(false);
@@ -63,6 +65,7 @@ export default function Cargas() {
 
   return (
     <Tela compacto titulo="Minhas cargas" subtitulo="Publique o que precisa levar e receba ofertas">
+      <ExigePerfil lado="precisa" perfil={perfil}>
       <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
       {erro && <Mensagem>{erro}</Mensagem>}
       {!novo && <Botao titulo="Publicar uma carga" aoTocar={() => setNovo(true)} />}
@@ -102,6 +105,7 @@ export default function Cargas() {
           <Text style={[estilos.situacao, { color: o.status === 'aceita' ? cor.ok : cor.textoSuave }]}>{STATUS_OFERTA[o.status]}</Text>
         </View>
       ))}
+      </ExigePerfil>
     </Tela>
   );
 }

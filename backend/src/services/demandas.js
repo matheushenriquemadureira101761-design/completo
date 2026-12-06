@@ -1,5 +1,6 @@
 // "Preciso de...": quem precisa de uma máquina, implemento ou serviço publica o pedido; quem tem responde com um valor.
 // Aceitar a resposta fecha o negócio (cria o pedido de orçamento já fechado e a operação), como nos outros caminhos.
+import { exigirPerfil } from '../lib/perfil.js';
 import { consulta, transacao } from '../db.js';
 import { ErroApp, conferirValorVisto } from '../lib/erros.js';
 import { cidadeExiste, normalizarTexto } from '../lib/validacao.js';
@@ -40,6 +41,7 @@ function paraTela(d, hoje, extra = {}) {
 
 /** Publica o pedido. Conta como "pedido ativo" no limite do plano Gratuito. */
 export async function publicarDemanda(usuario, { categoria, titulo, descricao = '', quantidade = null, unidade = null, dataDesejada, dataFim = null, cidade, uf }) {
+  exigirPerfil(usuario, 'precisa');
   if (!CATEGORIAS_DEMANDA[categoria]) throw new ErroApp(400, 'Escolha se precisa de máquina, implemento ou serviço.', 'categoria');
   const t = String(titulo ?? '').trim().replace(/\s+/g, ' ');
   if (t.length < 5) throw new ErroApp(400, 'Diga o que você precisa, com pelo menos 5 letras. Ex.: "Colheitadeira para 200 hectares de soja".', 'titulo');
@@ -146,6 +148,7 @@ export async function oportunidades(usuario, { raio = 150 } = {}) {
 
 /** Quem oferece responde com um valor, apontando para um anúncio dele. */
 export async function responderDemanda(usuario, demandaId, { anuncioId, valorCentavos, mensagem = '' }) {
+  exigirPerfil(usuario, 'oferece');
   const valor = Number(valorCentavos);
   if (!Number.isInteger(valor) || valor <= 0 || valor > 100000000) throw new ErroApp(400, 'Confira o valor.', 'valor');
   const m = String(mensagem ?? '').trim().replace(/\s+/g, ' ').slice(0, 300);

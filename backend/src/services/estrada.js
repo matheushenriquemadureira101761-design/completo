@@ -13,6 +13,7 @@ import { idsBloqueados } from './moderacao.js';
 import { primeiroNome } from './assinaturas.js';
 import { enviarPush } from './mensagens/push.js';
 import { fotosDosVeiculos } from './veiculos.js';
+import { exigirPerfil } from '../lib/perfil.js';
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 /** Teto técnico contra spam (não é regra de plano): rotas ativas ao mesmo tempo por pessoa. */
@@ -46,6 +47,7 @@ function paraTela(r, hoje) {
 
 /** Publica uma rota em poucos toques. Expira na data da saída. */
 export async function publicarRota(usuario, { veiculoId, origemCidade, origemUf, destinoCidade, destinoUf, saida, desvioKm = 50 }) {
+  exigirPerfil(usuario, 'oferece');
   const origem = lugar(origemCidade, origemUf, 'origem');
   const destino = lugar(destinoCidade, destinoUf, 'destino');
   if (origem.cidade === destino.cidade && origem.uf === destino.uf) throw new ErroApp(400, 'A origem e o destino precisam ser cidades diferentes.', 'destino');
@@ -153,6 +155,7 @@ export async function meusAlertas(usuario) {
 }
 
 export async function criarAlerta(usuario, { cidade, uf, raioKm = 80, carga = null }) {
+  exigirPerfil(usuario, 'precisa');
   const local = lugar(cidade, uf, 'cidade');
   const raio = Number(raioKm);
   if (!Number.isInteger(raio) || raio < 10 || raio > 300) throw new ErroApp(400, 'O raio precisa estar entre 10 e 300 km.', 'raio');

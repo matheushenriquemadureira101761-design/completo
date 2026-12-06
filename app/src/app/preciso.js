@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import ExigePerfil, { usePerfil } from '../componentes/ExigePerfil';
 import { View, Text, Pressable, Alert, ActivityIndicator, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Tela from '../componentes/Tela';
@@ -25,6 +26,7 @@ function Opcao({ ativo, titulo, aoTocar }) {
 
 /** "Preciso de...": o produtor conta o que precisa; quem tem a máquina ou o serviço responde com um valor. */
 export default function Preciso() {
+  const perfil = usePerfil();
   const [lista, setLista] = useState(null);
   const [novo, setNovo] = useState(false);
   const [categoria, setCategoria] = useState('maquinas');
@@ -60,6 +62,7 @@ export default function Preciso() {
 
   return (
     <Tela compacto titulo="Preciso de..." subtitulo="Conte o que precisa e receba respostas">
+      <ExigePerfil lado="precisa" perfil={perfil}>
       <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
       {erro && <Mensagem>{erro}</Mensagem>}
       {!novo && <Botao titulo="Publicar o que preciso" aoTocar={() => setNovo(true)} />}
@@ -92,6 +95,7 @@ export default function Preciso() {
           {d.situacao === 'aberta' ? <Botao tipo="link" titulo="Cancelar pedido" aoTocar={() => cancelar(d)} /> : null}
         </Pressable>
       ))}
+      </ExigePerfil>
     </Tela>
   );
 }

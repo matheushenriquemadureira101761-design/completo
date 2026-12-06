@@ -7,6 +7,7 @@ import { Botao, Cartao, Mensagem } from '../../componentes/ui';
 import Avatar from '../../componentes/Avatar';
 import { abrirSuporte } from '../../componentes/Assinar';
 import { api } from '../../servicos/api';
+import { trocarPerfil } from '../../componentes/ExigePerfil';
 import { apagarToken } from '../../servicos/sessao';
 import { OPCOES, useEscala, definirEscala } from '../../servicos/letras';
 import { formatarCelular } from '../../lib/validacao';
@@ -20,6 +21,33 @@ function Grupo({ titulo, children }) {
     </View>
   );
 }
+const MEU_PERFIL = [
+  { valor: 'oferece', titulo: 'Ofereço serviço ou transporte' },
+  { valor: 'precisa', titulo: 'Preciso de serviço ou frete' },
+  { valor: 'ambos', titulo: 'Os dois' },
+];
+/** O perfil decide quais áreas aparecem. Trocar não apaga nada que a pessoa já publicou. */
+function PerfilDaConta({ usuario, aoMudar }) {
+  const [erro, setErro] = useState(null);
+  const atual = usuario.fornecedor && usuario.contratante ? 'ambos' : usuario.fornecedor ? 'oferece' : 'precisa';
+  async function escolher(v) {
+    if (v === atual) return;
+    setErro(null);
+    try { await trocarPerfil(v); aoMudar(); } catch (e) { setErro(e.message); }
+  }
+  return (
+    <View style={{ gap: 8 }}>
+      {MEU_PERFIL.map((o) => (
+        <Pressable key={o.valor} onPress={() => escolher(o.valor)} accessibilityRole="radio" accessibilityState={{ checked: atual === o.valor }}
+          style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: atual === o.valor ? cor.dourado : cor.borda, backgroundColor: atual === o.valor ? cor.ouroClaro : cor.folha }}>
+          <Text style={{ fontFamily: fonte.forte, fontSize: 14, color: cor.texto }}>{atual === o.valor ? '✓ ' : ''}{o.titulo}</Text>
+        </Pressable>
+      ))}
+      {erro && <Mensagem>{erro}</Mensagem>}
+    </View>
+  );
+}
+
 function Item({ titulo, sub, aoTocar }) {
   return (
     <Pressable onPress={aoTocar} accessibilityRole="button" style={({ pressed }) => [{ minHeight: 56, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: cor.borda }, pressed && { backgroundColor: cor.verdeClaro }]}>
@@ -121,7 +149,11 @@ export default function Conta() {
         <Item titulo="Avisos" aoTocar={() => router.push('/notificacoes')} />
       </Grupo>
 
-      <Grupo titulo="Para quem oferece serviço ou transporte">
+      {u && <Grupo titulo="Meu perfil: o que eu faço aqui">
+        <PerfilDaConta usuario={u} aoMudar={() => api('/me').then(setMe).catch(() => {})} />
+      </Grupo>}
+
+      {(!u || u.fornecedor) && <Grupo titulo="Para quem oferece serviço ou transporte">
         <Item titulo="Confirmar minha identidade" sub="Selo de verificado no seu perfil" aoTocar={() => router.push('/verificacao')} />
         <Item titulo="Calculadora de frete" sub="Custo da viagem e quanto cobrar (Plano Básico)" aoTocar={() => router.push('/calculadora-frete')} />
         <Item titulo="Oportunidades" sub="Pedidos de clientes por perto" aoTocar={() => router.push('/oportunidades')} />
@@ -129,12 +161,12 @@ export default function Conta() {
         <Item titulo="Meus veículos" sub="Cadastre uma vez e use nos anúncios" aoTocar={() => router.push('/meus-veiculos')} />
         <Item titulo="Na Estrada" sub="Publique sua rota e ache carga para o retorno" aoTocar={() => router.push('/estrada')} />
         {(me?.frota || me?.plano === 'pro') ? <Item titulo="Gestão de frotas" sub="Equipe, motoristas e relatório" aoTocar={() => router.push('/frota')} /> : null}
-      </Grupo>
+      </Grupo>}
 
-      <Grupo titulo="Para quem precisa transportar">
+      {(!u || u.contratante) && <Grupo titulo="Para quem precisa transportar">
         <Item titulo="Preciso de máquina ou serviço" sub="Publique e receba respostas com valor" aoTocar={() => router.push('/preciso')} />
         <Item titulo="Minhas cargas" sub="Publique e receba ofertas de motoristas" aoTocar={() => router.push('/cargas')} />
-      </Grupo>
+      </Grupo>}
 
       <Grupo titulo="Minha conta">
         <Item titulo="Editar meu perfil" sub="Logo, fotos da empresa, apresentação, CNPJ e WhatsApp" aoTocar={() => router.push('/editar-perfil')} />

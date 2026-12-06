@@ -1,4 +1,5 @@
 // Meus veículos: cadastro único do proprietário, reutilizado em anúncios e solicitações.
+import { exigirPerfil } from '../lib/perfil.js';
 import { consulta } from '../db.js';
 import { ErroApp } from '../lib/erros.js';
 import { cidadeExiste } from '../lib/validacao.js';
@@ -58,6 +59,7 @@ export async function meusVeiculos(usuario) {
 }
 
 export async function criarVeiculo(usuario, entrada) {
+  exigirPerfil(usuario, 'oferece');
   const r = validarVeiculo(entrada);
   if (r.erro) throw erroDeValidacao(r);
   const d = r.dados;

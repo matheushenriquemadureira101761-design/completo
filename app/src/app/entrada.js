@@ -10,6 +10,11 @@ import { guardarRascunho } from '../servicos/sessao';
 import { cor, fonte } from '../tema';
 
 const CANAIS = [{ valor: 'whatsapp', rotulo: 'WhatsApp' }, { valor: 'sms', rotulo: 'SMS' }, { valor: 'email', rotulo: 'E-mail' }];
+const PERFIS = [
+  { valor: 'oferece', titulo: 'Ofereço serviço ou transporte', sub: 'Sou motorista, empresa ou prestador: publico rotas, veículos e anúncios.' },
+  { valor: 'precisa', titulo: 'Preciso de serviço ou frete', sub: 'Quero contratar: pedir frete, máquina ou serviço e receber respostas.' },
+  { valor: 'ambos', titulo: 'Os dois', sub: 'Ofereço e também preciso. Dá para mudar depois em Minha conta.' },
+];
 const POR_CANAL = { whatsapp: 'pelo WhatsApp', sms: 'por SMS', email: 'por e-mail' };
 
 export default function Entrada() {
@@ -21,6 +26,7 @@ export default function Entrada() {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [aceite, setAceite] = useState(false);
+  const [perfil, setPerfil] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [erroGeral, setErroGeral] = useState(null);
 
@@ -37,6 +43,7 @@ export default function Entrada() {
   const falta = [];
   if (!nomeOk) falta.push('nome');
   if (!celOk) falta.push('celular');
+  if (!perfil) falta.push('o que você vai fazer');
   if (!cidade) falta.push('cidade');
   if (!emailOk) falta.push('e-mail');
   if (erroSenha) falta.push('senha');
@@ -48,7 +55,7 @@ export default function Entrada() {
     setEnviando(true);
     try {
       const resp = await api('/auth/codigo', { metodo: 'POST', autenticado: false, corpo: { whatsapp: digitosCel, canal, email: canal === 'email' ? email.trim() : undefined } });
-      guardarRascunho({ nome: nome.trim(), cidade: cidade.nome, uf: cidade.uf, email: email.trim() || undefined, senha: senha || undefined, aceiteTermos: true });
+      guardarRascunho({ nome: nome.trim(), cidade: cidade.nome, uf: cidade.uf, email: email.trim() || undefined, senha: senha || undefined, aceiteTermos: true, perfil });
       router.push({ pathname: '/codigo', params: {
         whatsapp: digitosCel, canal: resp.canal, digitos: String(resp.digitos), espera: String(resp.esperaSeg),
         destino: resp.canal === 'email' ? email.trim() : formatarCelular(digitosCel), email: canal === 'email' ? email.trim() : '',
@@ -64,7 +71,18 @@ export default function Entrada() {
     <Tela>
       <View style={{ alignItems: 'center', gap: 6 }}>
         <Titulo>Vamos criar sua conta</Titulo>
-        <Texto suave centro>Depois você escolhe o que quer fazer na plataforma</Texto>
+        <Texto suave centro>Conte o que você vai fazer, para mostrarmos só o que serve para você</Texto>
+      </View>
+
+      <View style={{ gap: 8 }}>
+        <Rotulo>O que você vai fazer aqui?</Rotulo>
+        {PERFIS.map((p) => (
+          <Pressable key={p.valor} onPress={() => setPerfil(p.valor)} accessibilityRole="radio" accessibilityState={{ checked: perfil === p.valor }}
+            style={[estilos.perfil, perfil === p.valor && { borderColor: cor.dourado, backgroundColor: cor.ouroClaro }]}>
+            <Text style={{ fontFamily: fonte.forte, fontSize: 15, color: cor.texto }}>{p.titulo}</Text>
+            <Text style={{ fontFamily: fonte.normal, fontSize: 13, lineHeight: 19, color: cor.textoSuave, marginTop: 2 }}>{p.sub}</Text>
+          </Pressable>
+        ))}
       </View>
 
       <Campo rotulo="Nome completo" placeholder="Seu nome" value={nome} onChangeText={setNome} autoComplete="name" textContentType="name" autoCapitalize="words" />
@@ -135,6 +153,7 @@ export default function Entrada() {
 }
 
 const estilos = StyleSheet.create({
+  perfil: { padding: 14, borderRadius: 14, borderWidth: 1.5, borderColor: cor.borda, backgroundColor: cor.campo },
   cidadeEscolhida: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, borderWidth: 1.5, borderColor: cor.ok, backgroundColor: cor.campo },
   trocar: { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: cor.borda, backgroundColor: cor.folha },
   lista: { borderRadius: 14, borderWidth: 1.5, borderColor: cor.borda, backgroundColor: cor.campo, overflow: 'hidden' },

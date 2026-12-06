@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { exigirLogin } from '../middleware/autenticacao.js';
-import { perfilPublico, excluirConta, atualizarPerfil, definirSenha } from '../services/usuarios.js';
+import { perfilPublico, excluirConta, atualizarPerfil, definirSenha, definirPerfil } from '../services/usuarios.js';
 import { PLANOS } from '../lib/planos.js';
 import { regras, limitesDoPlano } from '../services/regras.js';
 import { usoDoPlano } from '../services/limites.js';
@@ -27,6 +27,7 @@ rotasMe.get('/', async (req, res) => {
 });
 
 // O titular atualiza ocupação, CNPJ (opcional) e telefone de contato.
+rotasMe.post('/papel', async (req, res) => res.json(await definirPerfil(req.usuario, req.body?.perfil)));
 rotasMe.patch('/', async (req, res) => res.json({ usuario: await atualizarPerfil(req.usuario, req.body ?? {}) }));
 
 // Criar ou trocar a senha (opcional): a pessoa já está logada, então não precisa da senha antiga.
