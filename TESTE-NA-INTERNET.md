@@ -26,3 +26,14 @@ A pasta `dist` que nasce é o site. Suba no **Netlify** (netlify.com → Add new
 ## O que testar e o que não dá
 - Dá: telas, buscas, anúncios, conversa, orçamentos, negócios, Guia, painel, regras de plano, cores.
 - Não dá no web: compra do plano pela loja, GPS em segundo plano, avisos no celular, textos editados pelo painel. Esses ficam para o celular (teste interno da Google Play / TestFlight).
+
+## Alternativa: Railway (servidor e banco no mesmo painel)
+1. Entre em railway.com com o seu GitHub → **New Project → Deploy from GitHub repo** → `completo`. Ele lê o `railway.json` e usa o Dockerfile.
+2. No mesmo projeto: **+ New → Database → PostgreSQL**.
+3. No serviço do servidor → **Variables**, crie:
+   - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` (liga ao banco)
+   - `PORTA` = `3333`
+   - `MODO_TESTE` = `true`
+   - `SEGREDO_SERVIDOR` = uma frase longa qualquer
+   - `ADMIN_TOKEN` = uma frase longa (mín. 20 letras): é a chave do painel
+4. Em **Settings → Networking → Generate Domain** (porta 3333). Esse é o endereço. O painel fica em `/painel`.
