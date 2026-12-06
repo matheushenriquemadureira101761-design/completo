@@ -27,11 +27,12 @@ const MEU_PERFIL = [
   { valor: 'ambos', titulo: 'Os dois' },
 ];
 /** O perfil decide quais áreas aparecem. Trocar não apaga nada que a pessoa já publicou. */
-function PerfilDaConta({ usuario, aoMudar }) {
+function PerfilDaConta({ usuario, pro, aoMudar }) {
   const [erro, setErro] = useState(null);
   const atual = usuario.fornecedor && usuario.contratante ? 'ambos' : usuario.fornecedor ? 'oferece' : 'precisa';
   async function escolher(v) {
     if (v === atual) return;
+    if (v === 'ambos' && !pro) { router.push('/planos'); return; } // "Os dois" é do Plano Pró
     setErro(null);
     try { await trocarPerfil(v); aoMudar(); } catch (e) { setErro(e.message); }
   }
@@ -40,10 +41,12 @@ function PerfilDaConta({ usuario, aoMudar }) {
       {MEU_PERFIL.map((o) => (
         <Pressable key={o.valor} onPress={() => escolher(o.valor)} accessibilityRole="radio" accessibilityState={{ checked: atual === o.valor }}
           style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: atual === o.valor ? cor.dourado : cor.borda, backgroundColor: atual === o.valor ? cor.ouroClaro : cor.folha }}>
-          <Text style={{ fontFamily: fonte.forte, fontSize: 14, color: cor.texto }}>{atual === o.valor ? '✓ ' : ''}{o.titulo}</Text>
+          <Text style={{ fontFamily: fonte.forte, fontSize: 14, color: cor.texto }}>{atual === o.valor ? '✓ ' : ''}{o.titulo}{o.valor === 'ambos' && !pro ? '  ·  Plano Pró' : ''}</Text>
         </Pressable>
       ))}
-      <Mensagem tipo="aviso">Quem escolhe "Os dois" vê todas as áreas do app, e isso pode deixar a tela cheia de informação se você não presta serviço. Se você presta serviço e também quer contratar, ou contrata e também quer oferecer, escolha "Os dois". Dá para mudar quando quiser em Minha conta.</Mensagem>
+      <Mensagem tipo="aviso">{pro
+        ? 'Com "Os dois" você vê todas as áreas do app, e a tela pode ficar cheia de informação se uma das partes não for a sua rotina. Se não precisar das duas, escolha só um lado.'
+        : '"Os dois" é do Plano Pró, para empresas que oferecem serviço e também contratam. No seu plano, escolha um lado. Dá para trocar quando quiser.'}</Mensagem>
       {erro && <Mensagem>{erro}</Mensagem>}
     </View>
   );
@@ -155,7 +158,7 @@ export default function Conta() {
       </Grupo>
 
       {u && <Grupo titulo="Meu perfil: o que eu faço aqui">
-        <PerfilDaConta usuario={u} aoMudar={() => api('/me').then(setMe).catch(() => {})} />
+        <PerfilDaConta usuario={u} pro={me?.plano === 'pro'} aoMudar={() => api('/me').then(setMe).catch(() => {})} />
       </Grupo>}
 
       {(!u || u.fornecedor) && <Grupo titulo="Para quem oferece serviço ou transporte">

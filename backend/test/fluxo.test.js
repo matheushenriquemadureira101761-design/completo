@@ -97,12 +97,12 @@ test('cadastro: código errado conta tentativas, certo cria a conta com teste gr
   assert.deepEqual(boasVindas.map((m) => m.status), ['simulada'], 'boas-vindas sai uma vez');
 });
 
-test('reinstalou o app: entra na mesma conta pelo código e ganha o outro perfil', async () => {
+test('reinstalou o app: entra na mesma conta pelo código e o perfil continua como estava', async () => {
   const f = await entrar(NUM, { perfil: 'fornecedor' });
   assert.equal(f.status, 200);
   assert.equal(f.dados.novo, false);
   const u = (await consulta('SELECT contratante, fornecedor FROM usuarios WHERE whatsapp = $1', [E164])).rows[0];
-  assert.deepEqual(u, { contratante: true, fornecedor: true });
+  assert.deepEqual(u, { contratante: true, fornecedor: false });
   assert.equal((await consulta("SELECT COUNT(*)::int AS n FROM mensagens WHERE tipo = 'boas_vindas_teste'")).rows[0].n, 1);
 });
 

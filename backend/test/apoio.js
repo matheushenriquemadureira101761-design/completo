@@ -37,11 +37,13 @@ export async function subirApp() {
     assert.equal(c.status, 200, JSON.stringify(c.dados));
     const v = await api('POST', '/auth/verificar', { whatsapp: numero, codigo: c.dados._codigoTeste });
     assert.equal(v.status, 200, JSON.stringify(v.dados));
-    const f = await api('POST', '/auth/concluir', { passe: v.dados.passe, perfil: perfilReal ?? 'ambos', idade: 40, nome, cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true, plataforma: 'android' });
+    const f = await api('POST', '/auth/concluir', { passe: v.dados.passe, perfil: perfilReal ?? 'oferece', idade: 40, nome, cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true, plataforma: 'android' });
     assert.equal(f.status, 200, JSON.stringify(f.dados));
     const me = await api('GET', '/me', null, f.dados.token);
     assert.equal(me.status, 200, JSON.stringify(me.dados));
     const id = Number(me.dados.usuario.id);
+    // Os testes usam contas com os dois perfis (como as contas Pró), a menos que peçam um lado só.
+    if (!perfilReal) await consulta('UPDATE usuarios SET contratante = TRUE, fornecedor = TRUE WHERE id = $1', [id]);
     if (!emTeste) await consulta('UPDATE usuarios SET teste_fim = CURRENT_DATE - 30 WHERE id = $1', [id]);
     return { token: f.dados.token, id };
   }

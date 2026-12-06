@@ -13,7 +13,6 @@ const CANAIS = [{ valor: 'whatsapp', rotulo: 'WhatsApp' }, { valor: 'sms', rotul
 const PERFIS = [
   { valor: 'oferece', titulo: 'Ofereço serviço ou transporte', sub: 'Sou motorista, empresa ou prestador: publico rotas, veículos e anúncios.' },
   { valor: 'precisa', titulo: 'Preciso de serviço ou frete', sub: 'Quero contratar: pedir frete, máquina ou serviço e receber respostas.' },
-  { valor: 'ambos', titulo: 'Os dois', sub: 'Mostra todas as áreas do app. Escolha só se você oferece serviço e também contrata. Dá para mudar depois em Minha conta.' },
 ];
 const POR_CANAL = { whatsapp: 'pelo WhatsApp', sms: 'por SMS', email: 'por e-mail' };
 
@@ -88,7 +87,7 @@ export default function Entrada() {
             <Text style={{ fontFamily: fonte.normal, fontSize: 13, lineHeight: 19, color: cor.textoSuave, marginTop: 2 }}>{p.sub}</Text>
           </Pressable>
         ))}
-        <Texto suave style={{ fontSize: 13, lineHeight: 19 }}>Quem presta serviço também pode contratar, e quem contrata também pode oferecer: é só trocar o perfil em Minha conta quando precisar. Escolher só o seu lado deixa o app mais simples.</Texto>
+        <Texto suave style={{ fontSize: 13, lineHeight: 19 }}>Escolha o seu lado principal. Dá para mudar depois em Minha conta. Empresas que oferecem e também contratam podem ter os dois lados no Plano Pró.</Texto>
       </View>
 
       <Campo rotulo="Nome completo" placeholder="Seu nome" value={nome} onChangeText={setNome} autoComplete="name" textContentType="name" autoCapitalize="words" />

@@ -40,13 +40,6 @@ export async function concluirEntrada({ passe, nome, cidade, uf, email, senha, a
       if (!existente.contratante && !existente.fornecedor) { // conta sem nenhum perfil (muito antiga): libera os dois; quem já escolheu fica como está
         await db.query('UPDATE usuarios SET contratante = TRUE, fornecedor = TRUE WHERE id = $1', [existente.id]);
       }
-      // Se a pessoa escolheu um perfil que ainda não tinha, ele é acrescentado (nunca tira o que já tinha).
-      if (perfil) {
-        const f = flagsDoPerfil(perfil);
-        if ((f.contratante && !existente.contratante) || (f.fornecedor && !existente.fornecedor)) {
-          await db.query('UPDATE usuarios SET contratante = contratante OR $2, fornecedor = fornecedor OR $3 WHERE id = $1', [existente.id, f.contratante, f.fornecedor]);
-        }
-      }
       const token = await criarSessao(db, existente.id, plataforma);
       return { token, novo: false, usuarioId: existente.id };
     }
@@ -57,6 +50,9 @@ export async function concluirEntrada({ passe, nome, cidade, uf, email, senha, a
     if (!uf || !cidade || !cidadeExiste(cidade, uf)) throw new ErroApp(400, 'Escolha a sua cidade na lista.', 'cidade');
     if (email && validarEmail(email)) throw new ErroApp(400, validarEmail(email), 'email');
     if (senha && String(senha).length < 6) throw new ErroApp(400, 'A senha precisa ter pelo menos 6 caracteres.', 'senha');
+    // Quem se cadastra escolhe UM lado. "Os dois" é do Plano Pró e só se muda de dentro do app, depois do cadastro.
+    if (!perfil) throw new ErroApp(400, 'Escolha o que você quer fazer: oferecer serviço ou precisar de serviço.', 'perfil');
+    if (perfil === 'ambos') throw new ErroApp(403, 'Fazer os dois é do Plano Pró. Escolha um lado agora; com o Pró, você muda dentro do app.', 'perfil_ambos_pro');
     const anos = Number(idade);
     if (!Number.isInteger(anos) || anos < 1 || anos > 120) throw new ErroApp(400, 'Digite a sua idade, só números.', 'idade');
     if (anos < 18) throw new ErroApp(400, 'O AGROVINC é para maiores de 18 anos.', 'menor_de_idade');
@@ -179,6 +175,10 @@ export async function atualizarPerfil(usuario, { profissao, cnpj, telefone, nome
 /** A pessoa troca o que faz na plataforma (oferece / precisa / ambos). Não apaga nada do que ela já publicou. */
 export async function definirPerfil(usuario, perfil) {
   if (!['oferece', 'precisa', 'ambos'].includes(perfil)) flagsDoPerfil('invalido'); // lança o erro com a mensagem certa
+  if (perfil === 'ambos') {
+    const { planoDo } = await import('./assinaturas.js');
+    if ((await planoDo(usuario)) !== 'pro') throw new ErroApp(403, 'Fazer os dois é do Plano Pró, para empresas que oferecem e também contratam. Conheça o Plano Pró.', 'perfil_ambos_pro');
+  }
   const f = flagsDoPerfil(perfil);
   await consulta('UPDATE usuarios SET contratante = $2, fornecedor = $3 WHERE id = $1', [usuario.id, f.contratante, f.fornecedor]);
   return { contratante: f.contratante, fornecedor: f.fornecedor };

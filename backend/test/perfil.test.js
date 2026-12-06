@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { prepararAmbiente, subirApp } from './apoio.js';
 
 prepararAmbiente();
-const { pool } = await import('../src/db.js');
+const { pool, consulta } = await import('../src/db.js');
 let app; let motorista; let produtor; let os_dois;
 const TRECHO = { origemCidade: 'Nova Xavantina', origemUf: 'MT', destinoCidade: 'Querência', destinoUf: 'MT' };
 const dia = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -53,6 +53,12 @@ test('cada lado consegue fazer o que é seu', async () => {
 
 test('dá para trocar o perfil depois, e o novo perfil libera as funções', async () => {
   assert.equal((await app.api('POST', '/me/papel', { perfil: 'nada' }, produtor.token)).status, 400);
+  const bloqueado = await app.api('POST', '/me/papel', { perfil: 'ambos' }, produtor.token);
+  assert.equal(bloqueado.status, 403);
+  assert.equal(bloqueado.dados.codigo, 'perfil_ambos_pro', 'sem o Plano Pró não dá para ter os dois');
+  const um = await app.api('POST', '/me/papel', { perfil: 'oferece' }, produtor.token);
+  assert.equal(um.status, 200, 'trocar de lado, um só, é livre');
+  await consulta("UPDATE usuarios SET pro_ate = CURRENT_DATE + 30 WHERE id = $1", [produtor.id]);
   const r = await app.api('POST', '/me/papel', { perfil: 'ambos' }, produtor.token);
   assert.equal(r.status, 200);
   assert.deepEqual([r.dados.fornecedor, r.dados.contratante], [true, true]);
@@ -84,4 +90,16 @@ test('cadastro pede idade: só números e só maior de 18 anos; a idade volta no
   const ok = await tentar('(66) 99999-6204', 68);
   assert.equal(ok.status, 200, JSON.stringify(ok.dados));
   assert.equal((await app.api('GET', '/me', null, ok.dados.token)).dados.usuario.idade, 68);
+});
+
+test('no cadastro não existe "os dois": só um lado, e sem escolha o cadastro não anda', async () => {
+  async function tentar(numero, perfil) {
+    const c = await app.api('POST', '/auth/codigo', { whatsapp: numero, canal: 'whatsapp' });
+    const v = await app.api('POST', '/auth/verificar', { whatsapp: numero, codigo: c.dados._codigoTeste });
+    return app.api('POST', '/auth/concluir', { passe: v.dados.passe, perfil, idade: 40, nome: 'Fulano de Tal', cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true });
+  }
+  const dois = await tentar('(66) 99999-6301', 'ambos');
+  assert.equal(dois.status, 403);
+  assert.equal(dois.dados.codigo, 'perfil_ambos_pro');
+  assert.equal((await tentar('(66) 99999-6302', undefined)).dados.codigo, 'perfil');
 });
