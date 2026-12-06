@@ -1,9 +1,15 @@
-import { View, ScrollView, KeyboardAvoidingView, Platform, Text, StyleSheet } from 'react-native';
+import { View, ScrollView, KeyboardAvoidingView, Platform, Text, Pressable, StyleSheet } from 'react-native';
+import { router, usePathname } from 'expo-router';
+import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { cor, fonte } from '../tema';
 import FundoHero from './FundoHero';
 import BotaoAjuda from './BotaoAjuda';
+
+// Telas "raiz" (abas e entrada): ali não há para onde voltar. Em todas as outras, a seta de voltar aparece sempre, grande e no mesmo lugar.
+const SEM_SETA = ['/', '/inicio', '/buscar', '/anunciar', '/pedidos', '/conta', '/boas-vindas'];
+function voltar() { if (router.canGoBack()) router.back(); else router.replace('/inicio'); }
 
 /**
  * Estrutura padrão das telas: faixa verde-floresta no topo (marca, título e subtítulo) e o conteúdo claro por baixo.
@@ -11,6 +17,8 @@ import BotaoAjuda from './BotaoAjuda';
  */
 export default function Tela({ children, titulo, subtitulo, compacto = false, rodape = null }) {
   const insets = useSafeAreaInsets();
+  const caminho = usePathname();
+  const seta = !SEM_SETA.includes(caminho);
   return (
     <View style={estilos.raiz}>
       <StatusBar style="light" />
@@ -18,8 +26,13 @@ export default function Tela({ children, titulo, subtitulo, compacto = false, ro
         <View style={[compacto ? estilos.topoCompacto : estilos.topo, { paddingTop: insets.top + (compacto ? 14 : 26) }]}>
           <FundoHero />
           <BotaoAjuda estilo={{ position: 'absolute', right: 14, top: insets.top + 8 }} />
+          {seta && (
+            <Pressable onPress={voltar} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={8} style={[estilos.seta, !compacto && { position: 'absolute', left: 14, top: insets.top + 8 }]}>
+              <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="#1F2328" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M15 18l-6-6 6-6" /></Svg>
+            </Pressable>
+          )}
           <View style={compacto ? estilos.logoPequena : estilos.logo} accessibilityLabel="Logo AGROVINC"><Text style={compacto ? estilos.logoLetraPequena : estilos.logoLetra}>A</Text></View>
-          <View style={compacto ? { flex: 1, marginRight: 36 } : { alignItems: 'center' }}>
+          <View style={compacto ? { flex: 1, marginRight: 44 } : { alignItems: 'center' }}>
             <Text style={[estilos.marca, compacto && { fontSize: 20 }]} numberOfLines={2} accessibilityRole="header">{titulo || 'AGROVINC'}</Text>
             {subtitulo !== null && <Text style={[estilos.slogan, !compacto && { textAlign: 'center' }]} numberOfLines={2}>{subtitulo ?? 'Conectando quem faz o Agro acontecer.'}</Text>}
           </View>
@@ -34,6 +47,7 @@ export default function Tela({ children, titulo, subtitulo, compacto = false, ro
 }
 
 const estilos = StyleSheet.create({
+  seta: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   raiz: { flex: 1, backgroundColor: cor.fundo },
   topo: { alignItems: 'center', paddingHorizontal: 28, paddingBottom: 26, backgroundColor: cor.dourado, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, overflow: 'hidden' },
   topoCompacto: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 22, paddingBottom: 22, backgroundColor: cor.dourado, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, overflow: 'hidden' },
