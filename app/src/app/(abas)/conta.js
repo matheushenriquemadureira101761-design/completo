@@ -142,9 +142,6 @@ export default function Conta() {
           {me.planoNome ? <Linha rotulo="Seu plano" valor={me.planoNome} /> : null}
         </Cartao>
       </>)}
-      {u && !u.temSenha && (
-        <Mensagem tipo="aviso">Dica: cadastre uma senha em "Trocar senha" para entrar sem precisar de código toda vez.</Mensagem>
-      )}
       {erro && <Mensagem>{erro}</Mensagem>}
       <Grupo titulo="Ajuda para usar">
         <Item titulo="Como usar o app" sub="Passo a passo, do começo" aoTocar={() => router.push('/primeiros-passos')} />
@@ -179,7 +176,6 @@ export default function Conta() {
       <Grupo titulo="Minha conta">
         <Item titulo="Editar meu perfil" sub="Logo, fotos da empresa, apresentação, CNPJ e WhatsApp" aoTocar={() => router.push('/editar-perfil')} />
         <Item titulo="Planos" sub={me?.planoNome ? `Seu plano: ${me.planoNome}` : null} aoTocar={() => router.push('/planos')} />
-        <Item titulo="Trocar senha" aoTocar={() => router.push('/trocar-senha')} />
         <Item titulo="Pessoas bloqueadas" aoTocar={() => router.push('/bloqueados')} />
       </Grupo>
 

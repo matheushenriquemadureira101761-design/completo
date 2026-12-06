@@ -58,7 +58,7 @@ export default function ConfirmarCodigo() {
     setErro(null); setConfirmando(true);
     try {
       const { passe } = await api('/auth/verificar', { metodo: 'POST', autenticado: false, corpo: { whatsapp: p.whatsapp, codigo } });
-      const ehRecuperacao = p.modo === 'recuperar';
+      const ehRecuperacao = p.modo === 'entrar'; // entrar numa conta que já existe: só o celular e o código
       const corpo = ehRecuperacao
         ? { whatsapp: p.whatsapp, passe, plataforma: Platform.OS }
         : { ...lerRascunho(), passe, plataforma: Platform.OS };
@@ -70,9 +70,9 @@ export default function ConfirmarCodigo() {
       limparRascunho();
       limparRecuperacao();
       registrarNotificacoes();
-      router.replace(ehRecuperacao ? '/trocar-senha' : r.novo ? '/cadastro-feito' : '/');
+      router.replace(r.novo ? '/cadastro-feito' : '/');
     } catch (e) {
-      setErro(e.message);
+      setErro(p.modo === 'entrar' && e.dados?.codigo === 'nome' ? 'Não achamos cadastro com este número. Toque em Voltar e faça o cadastro.' : e.message);
       setPedirNovo(['codigo_vencido', 'muitas_tentativas', 'passe_invalido'].includes(e.dados?.codigo));
       if (e.dados?.codigo !== 'codigo_errado') setCodigo('');
     } finally { setConfirmando(false); }

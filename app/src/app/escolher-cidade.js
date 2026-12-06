@@ -19,7 +19,7 @@ export default function EscolherCidade() {
       <CampoCidade rotulo="Sua cidade" cidade={cidade} aoDefinir={setCidade} texto={busca} aoDigitar={setBusca} />
       <Texto suave style={{ fontSize: 13 }}>Você pode olhar tudo sem criar conta. A conta só é pedida para conversar, pedir orçamento ou anunciar.</Texto>
       <Botao titulo="Ver o que tem perto" aoTocar={seguir} desligado={!cidade} />
-      <Botao tipo="link" titulo="Já tenho conta · Entrar" aoTocar={() => router.push('/entrar-senha')} />
+      <Botao tipo="link" titulo="Já tenho conta · Entrar" aoTocar={() => router.push('/entrar')} />
       <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
     </Tela>
   );

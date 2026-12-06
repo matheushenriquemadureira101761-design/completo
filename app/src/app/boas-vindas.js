@@ -17,7 +17,7 @@ export default function BoasVindas() {
   }
 
   function criarConta() { router.push('/entrada'); }
-  function jaTenhoConta() { router.push('/entrar-senha'); }
+  function jaTenhoConta() { router.push('/entrar'); }
 
   return (
     <View style={{ flex: 1, backgroundColor: '#0B1406' }}>

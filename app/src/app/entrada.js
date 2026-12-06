@@ -23,7 +23,6 @@ export default function Entrada() {
   const [cidade, setCidade] = useState(null);
   const [canal, setCanal] = useState('whatsapp');
   const [email, setEmail] = useState('');
-  const [senha, setSenha] = useState('');
   const [aceite, setAceite] = useState(false);
   const [perfil, setPerfil] = useState(null);
   const [idade, setIdade] = useState('');
@@ -35,7 +34,6 @@ export default function Entrada() {
   const celOk = digitosCel.length > 0 && !erroCel;
   const erroEmail = canal === 'email' && email.trim() ? validarEmail(email) : null;
   const emailOk = canal !== 'email' || (email.trim() && !erroEmail);
-  const erroSenha = senha && senha.length < 6 ? 'A senha precisa ter pelo menos 6 caracteres.' : null;
   const nomeOk = nome.trim().length >= 3;
   const anos = Number(idade);
   const idadeOk = Number.isInteger(anos) && anos >= 18 && anos <= 120;
@@ -50,7 +48,6 @@ export default function Entrada() {
   if (!idadeOk) falta.push('idade (maior de 18 anos)');
   if (!cidade) falta.push('cidade');
   if (!emailOk) falta.push('e-mail');
-  if (erroSenha) falta.push('senha');
   if (!aceite) falta.push('aceite dos termos');
   const podeEnviar = falta.length === 0;
 
@@ -59,7 +56,7 @@ export default function Entrada() {
     setEnviando(true);
     try {
       const resp = await api('/auth/codigo', { metodo: 'POST', autenticado: false, corpo: { whatsapp: digitosCel, canal, email: canal === 'email' ? email.trim() : undefined } });
-      guardarRascunho({ nome: nome.trim(), cidade: cidade.nome, uf: cidade.uf, email: email.trim() || undefined, senha: senha || undefined, aceiteTermos: true, perfil, idade: anos });
+      guardarRascunho({ nome: nome.trim(), cidade: cidade.nome, uf: cidade.uf, email: email.trim() || undefined, aceiteTermos: true, perfil, idade: anos });
       router.push({ pathname: '/codigo', params: {
         whatsapp: digitosCel, canal: resp.canal, digitos: String(resp.digitos), espera: String(resp.esperaSeg),
         destino: resp.canal === 'email' ? email.trim() : formatarCelular(digitosCel), email: canal === 'email' ? email.trim() : '',
@@ -144,7 +141,7 @@ export default function Entrada() {
       <Botao titulo={`Enviar código ${POR_CANAL[canal]}`} aoTocar={enviarCodigo} desligado={!podeEnviar} carregando={enviando} />
       {!podeEnviar && <Texto suave centro style={{ fontSize: 13, marginTop: -6 }}>Para continuar, falta: {falta.join(', ')}.</Texto>}
 
-      <Botao tipo="link" titulo="Já tenho senha? Entrar com senha" aoTocar={() => router.push('/entrar-senha')} />
+      <Botao tipo="link" titulo="Já tenho conta · Entrar" aoTocar={() => router.push('/entrar')} />
     </Tela>
   );
 }
