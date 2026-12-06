@@ -18,7 +18,7 @@ const DO_OFERECE = [
 ];
 const DO_PRECISA = [
   { texto: 'Quero pedir um frete, máquina ou serviço', ir: '/preciso' },
-  { texto: 'Quero achar um motorista ou uma rota', ir: '/estrada' },
+  { texto: 'Quero ser avisado quando passar um motorista', ir: '/estrada' },
   { texto: 'Quero procurar um anúncio', ir: '/buscar' },
   { texto: 'Quero achar uma empresa perto de mim', ir: '/guia' },
 ];

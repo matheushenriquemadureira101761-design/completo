@@ -61,7 +61,7 @@ export default function Oportunidades() {
   useFocusEffect(carregar);
   return (
     <Tela compacto titulo="Oportunidades" subtitulo="Quem precisa do que você oferece">
-      <ExigePerfil lado="oferece" perfil={perfil}>
+      <ExigePerfil lado="oferece" perfil={perfil} sair>
       <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
       {erro && <Mensagem>{erro}</Mensagem>}
       {dados === null && !erro && <ActivityIndicator color={cor.dourado} />}

@@ -34,7 +34,7 @@ export default function MeusVeiculos() {
 
   return (
     <Tela compacto titulo="Meus veículos" subtitulo="Cadastre uma vez, use em todos os anúncios">
-      <ExigePerfil lado="oferece" perfil={perfil}>
+      <ExigePerfil lado="oferece" perfil={perfil} sair>
       <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
       {erro && <Mensagem>{erro}</Mensagem>}
       {lista === null && !erro && <ActivityIndicator color={cor.dourado} />}

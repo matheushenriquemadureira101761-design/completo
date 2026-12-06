@@ -62,7 +62,7 @@ export default function Preciso() {
 
   return (
     <Tela compacto titulo="Preciso de..." subtitulo="Conte o que precisa e receba respostas">
-      <ExigePerfil lado="precisa" perfil={perfil}>
+      <ExigePerfil lado="precisa" perfil={perfil} sair>
       <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
       {erro && <Mensagem>{erro}</Mensagem>}
       {!novo && <Botao titulo="Publicar o que preciso" aoTocar={() => setNovo(true)} />}

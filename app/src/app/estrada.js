@@ -78,7 +78,7 @@ export default function Estrada() {
   ]);
 
   return (
-    <Tela compacto titulo="Na Estrada" subtitulo="Publique sua rota e ache carga para o retorno">
+    <Tela compacto titulo="Na Estrada" subtitulo={perfil.carregado && !perfil.oferece ? "Receba aviso quando passar um motorista" : "Publique sua rota e ache carga para o retorno"}>
       <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
       <ExigePerfil lado="oferece" perfil={perfil}>
       {veiculos === null && !erro && <ActivityIndicator color={cor.dourado} />}

@@ -65,7 +65,7 @@ export default function Cargas() {
 
   return (
     <Tela compacto titulo="Minhas cargas" subtitulo="Publique o que precisa levar e receba ofertas">
-      <ExigePerfil lado="precisa" perfil={perfil}>
+      <ExigePerfil lado="precisa" perfil={perfil} sair>
       <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
       {erro && <Mensagem>{erro}</Mensagem>}
       {!novo && <Botao titulo="Publicar uma carga" aoTocar={() => setNovo(true)} />}
