@@ -1,6 +1,6 @@
 # Testar o AGROVINC na internet (antes das lojas)
 
-Resultado: um endereço do servidor + painel da equipe, e uma versão web do app para você e seus amigos testarem no navegador ou no celular.
+Resultado: um endereço só, com o servidor, o painel (`/painel`) e o app web (`/app`).
 
 ## Parte 1: servidor + banco + painel (Render, grátis)
 1. Entre em render.com e crie a conta com o seu GitHub.

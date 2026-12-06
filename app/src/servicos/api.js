@@ -4,7 +4,9 @@ import { obterToken, lerCidadeVisitante } from './sessao';
 import { guardar, lembrar, definirSemRede } from './offline';
 
 // No app publicado, se faltar a variável na hora de gerar a versão, usa o servidor de verdade (nunca "localhost", que deixaria o app sem funcionar).
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || (__DEV__ ? 'http://localhost:3333' : 'https://api.agrovinc.com.br')).replace(/\/$/, '');
+// Na versão web servida pelo próprio servidor (/app), a API é o mesmo endereço da página.
+const ORIGEM_WEB = typeof window !== 'undefined' && window.location?.origin && !__DEV__ ? window.location.origin : '';
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || ORIGEM_WEB || (__DEV__ ? 'http://localhost:3333' : 'https://api.agrovinc.com.br')).replace(/\/$/, '');
 
 // MODO DEMO: liberado para testar o layout sem precisar de backend real (só em desenvolvimento).
 // Qualquer pessoa consegue cadastrar/entrar. Para usar o servidor de verdade no desenvolvimento, defina

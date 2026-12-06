@@ -6,5 +6,4 @@
 **/*.log
 .git
 .github
-app
 **/dist

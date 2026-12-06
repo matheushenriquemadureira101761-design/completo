@@ -28,6 +28,7 @@ import { PASTA_FOTOS, CATEGORIAS, UNIDADES } from './services/anuncios.js';
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PASTA_PUBLICA = path.join(RAIZ, 'public');
 const PASTA_PAINEL = path.join(RAIZ, '..', 'painel', 'dist');
+const PASTA_WEB = path.join(RAIZ, '..', 'app', 'dist'); // versão web do app (só existe dentro da imagem do servidor)
 
 export function criarApp() {
   const app = express();
@@ -47,6 +48,11 @@ export function criarApp() {
   if (fs.existsSync(PASTA_PAINEL)) {
     app.use('/painel', express.static(PASTA_PAINEL, { maxAge: '1h' }));
     app.get(/^\/painel(\/.*)?$/, (_req, res) => res.sendFile(path.join(PASTA_PAINEL, 'index.html')));
+  }
+
+  if (fs.existsSync(PASTA_WEB)) {
+    app.use('/app', express.static(PASTA_WEB, { maxAge: '5m' }));
+    app.get(/^\/app(\/.*)?$/, (_req, res) => res.sendFile(path.join(PASTA_WEB, 'index.html')));
   }
 
   // Páginas públicas exigidas pelas lojas: /termos, /privacidade, /suporte e /excluir-conta.
