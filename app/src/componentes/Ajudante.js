@@ -56,7 +56,7 @@ export default function Ajudante() {
   return (
     <View pointerEvents="box-none" style={[estilos.area, { bottom: baixo + insets.bottom }]}>
       {/* Janelinha no canto direito. No navegador desfaz o zoom da página para ficar pequena de verdade. */}
-      <View style={[estilos.balao, Platform.OS === 'web' ? { zoom: 1 / escala } : null]} accessibilityRole="alert">
+      <View style={[estilos.balao, Platform.OS === 'web' ? { zoom: 1 / (1 + (escala - 1) * 0.5) } : null]} accessibilityRole="alert">
         <Text style={estilos.contador}>Passo {a.passo + 1} de {passos.length}</Text>
         <Text style={estilos.texto}>{fora ? 'Vamos continuar de onde paramos?' : passo.texto}</Text>
         <Pressable accessibilityRole="button" onPress={fora ? () => router.push(passo.onde) : avancar} style={estilos.principal}>

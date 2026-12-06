@@ -11,7 +11,8 @@ const web = Platform.OS === 'web';
 let escala = PADRAO;
 const ouvintes = new Set();
 // No navegador as letras são fixas em pixels; o zoom da página faz o mesmo papel do tamanho escolhido.
-const aplicarNoNavegador = () => { if (web && typeof document !== 'undefined') document.documentElement.style.zoom = String(escala); };
+// No celular o zoom inteiro estoura a tela, então no navegador ele é só metade do aumento (1.25 vira 1.125, 1.5 vira 1.25).
+const aplicarNoNavegador = () => { if (web && typeof document !== 'undefined') document.documentElement.style.zoom = String(1 + (escala - 1) * 0.5); };
 const avisar = () => { aplicarNoNavegador(); ouvintes.forEach((f) => f()); };
 aplicarNoNavegador();
 

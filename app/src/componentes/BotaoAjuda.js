@@ -71,8 +71,8 @@ export default function BotaoAjuda({ estilo }) {
 }
 
 const estilos = StyleSheet.create({
-  botao: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
-  botaoTexto: { fontFamily: fonte.titulo, fontSize: 19, color: '#FFFFFF' },
+  botao: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  botaoTexto: { fontFamily: fonte.titulo, fontSize: 19, color: '#1F2328' },
   fundo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 14 },
   painel: { gap: 12, padding: 16, borderRadius: raio.cartao, backgroundColor: '#FFFFFF', width: '100%', maxWidth: 520, alignSelf: 'center' },
   titulo: { fontFamily: fonte.titulo, fontSize: 22, color: cor.texto },

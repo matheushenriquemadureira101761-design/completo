@@ -210,7 +210,7 @@ const estilos = StyleSheet.create({
   marcaSinal: { width: 36, height: 36, borderRadius: 11, backgroundColor: cor.ouro, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
   marcaLetra: { color: '#2B2209', fontFamily: fonte.tituloForte, fontSize: 20 },
   marca: { color: '#FFFFFF', fontFamily: fonte.forte, fontSize: 13, letterSpacing: 2.2 },
-  perfil: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  perfil: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' },
   contador: { position: 'absolute', top: 8, right: 9, minWidth: 10, height: 10, borderRadius: 5, backgroundColor: cor.ouro },
   contadorTexto: { fontSize: 0 },
   saudacao: { fontSize: 32, lineHeight: 36, color: '#FFFFFF', fontFamily: fonte.titulo, letterSpacing: -0.5 },
