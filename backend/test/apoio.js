@@ -37,7 +37,7 @@ export async function subirApp() {
     assert.equal(c.status, 200, JSON.stringify(c.dados));
     const v = await api('POST', '/auth/verificar', { whatsapp: numero, codigo: c.dados._codigoTeste });
     assert.equal(v.status, 200, JSON.stringify(v.dados));
-    const f = await api('POST', '/auth/concluir', { passe: v.dados.passe, perfil: perfilReal ?? 'ambos', nome, cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true, plataforma: 'android' });
+    const f = await api('POST', '/auth/concluir', { passe: v.dados.passe, perfil: perfilReal ?? 'ambos', idade: 40, nome, cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true, plataforma: 'android' });
     assert.equal(f.status, 200, JSON.stringify(f.dados));
     const me = await api('GET', '/me', null, f.dados.token);
     assert.equal(me.status, 200, JSON.stringify(me.dados));

@@ -27,7 +27,7 @@ export function numeroValido(whatsapp) {
  * - número novo: cria a conta e começa o teste grátis de 7 dias;
  * - número que já tem conta: entra nela (e acrescenta o outro perfil, se a pessoa escolheu um diferente).
  */
-export async function concluirEntrada({ passe, nome, cidade, uf, email, senha, aceiteTermos, plataforma, perfil }) {
+export async function concluirEntrada({ passe, nome, cidade, uf, email, senha, aceiteTermos, plataforma, perfil, idade }) {
   // Usuário único: toda conta já nasce habilitada para contratar e oferecer.
   // A separação por perfil não é mais pedida no cadastro.
   return transacao(async (db) => {
@@ -57,6 +57,9 @@ export async function concluirEntrada({ passe, nome, cidade, uf, email, senha, a
     if (!uf || !cidade || !cidadeExiste(cidade, uf)) throw new ErroApp(400, 'Escolha a sua cidade na lista.', 'cidade');
     if (email && validarEmail(email)) throw new ErroApp(400, validarEmail(email), 'email');
     if (senha && String(senha).length < 6) throw new ErroApp(400, 'A senha precisa ter pelo menos 6 caracteres.', 'senha');
+    const anos = Number(idade);
+    if (!Number.isInteger(anos) || anos < 1 || anos > 120) throw new ErroApp(400, 'Digite a sua idade, só números.', 'idade');
+    if (anos < 18) throw new ErroApp(400, 'O AGROVINC é para maiores de 18 anos.', 'menor_de_idade');
     if (aceiteTermos !== true) throw new ErroApp(400, 'Para continuar, aceite os Termos de Uso e a Política de Privacidade.', 'termos');
 
     const fuso = fusoDaCidade(cidade, uf);
@@ -66,10 +69,10 @@ export async function concluirEntrada({ passe, nome, cidade, uf, email, senha, a
     const testeFim = jaTestou || r.testeDias < 1 ? somarDias(hoje, -1) : fimDoTeste(hoje, r.testeDias);
 
     const { rows } = await db.query(
-      `INSERT INTO usuarios (whatsapp, nome, email, contratante, fornecedor, cidade, uf, fuso, senha_hash, versao_termos, aceite_termos_em, teste_inicio, teste_fim)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), $11, $12) RETURNING *`,
+      `INSERT INTO usuarios (whatsapp, nome, email, contratante, fornecedor, cidade, uf, fuso, senha_hash, versao_termos, aceite_termos_em, teste_inicio, teste_fim, idade)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), $11, $12, $13) RETURNING *`,
       [whatsapp, String(nome).trim(), email ? String(email).trim() : null, flagsDoPerfil(perfil).contratante, flagsDoPerfil(perfil).fornecedor,
-        cidade, uf, fuso, senha ? embaralhar(senha) : null, config.versaoTermos, hoje, testeFim],
+        cidade, uf, fuso, senha ? embaralhar(senha) : null, config.versaoTermos, hoje, testeFim, anos],
     );
     await db.query('INSERT INTO testes_usados (whatsapp_hash) VALUES ($1) ON CONFLICT DO NOTHING', [resumo(whatsapp)]);
     const usuario = rows[0];
@@ -185,7 +188,7 @@ export function perfilPublico(u) {
   return {
     id: u.id, nome: u.nome, primeiroNome: primeiroNome(u.nome), whatsapp: u.whatsapp, email: u.email,
     profissao: u.profissao ?? null, cnpj: u.cnpj ?? null, telefone: u.telefone ?? null, // dados do próprio titular (nunca CPF)
-    contratante: u.contratante, fornecedor: u.fornecedor, cidade: u.cidade, uf: u.uf,
+    contratante: u.contratante, fornecedor: u.fornecedor, cidade: u.cidade, uf: u.uf, idade: u.idade ?? null,
     nomeEmpresa: u.nome_empresa ?? null, sobre: u.sobre ?? null,
     temSenha: Boolean(u.senha_hash), testeFim: u.teste_fim, testeFimBR: formatarDataBR(u.teste_fim, false),
   };

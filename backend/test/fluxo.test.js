@@ -48,7 +48,7 @@ async function entrar(numero, extras = {}) {
   assert.equal(c.status, 200, JSON.stringify(c.dados));
   const v = await api('POST', '/auth/verificar', { whatsapp: numero, codigo: c.dados._codigoTeste });
   assert.equal(v.status, 200, JSON.stringify(v.dados));
-  const f = await api('POST', '/auth/concluir', { passe: v.dados.passe, perfil: 'contratante', nome: 'João Pereira', cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true, plataforma: 'android', ...extras });
+  const f = await api('POST', '/auth/concluir', { passe: v.dados.passe, perfil: 'contratante', nome: 'João Pereira', cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true, idade: 40, plataforma: 'android', ...extras });
   assert.equal(f.status, 200, JSON.stringify(f.dados));
   return f;
 }
@@ -76,12 +76,12 @@ test('cadastro: código errado conta tentativas, certo cria a conta com teste gr
   const reuso = await api('POST', '/auth/verificar', { whatsapp: NUM, codigo: c.dados._codigoTeste });
   assert.equal(reuso.status, 400, 'o mesmo código não serve duas vezes');
 
-  const semCidade = await api('POST', '/auth/concluir', { passe: v.dados.passe, perfil: 'contratante', nome: 'João Pereira', cidade: 'Cidade Inventada', uf: 'MT', aceiteTermos: true });
+  const semCidade = await api('POST', '/auth/concluir', { passe: v.dados.passe, perfil: 'contratante', nome: 'João Pereira', cidade: 'Cidade Inventada', uf: 'MT', aceiteTermos: true, idade: 40 });
   assert.equal(semCidade.status, 400);
   assert.match(semCidade.dados.erro, /cidade/);
 
   // o passe foi usado na tentativa acima? Não: a transação desfez. Usa de novo.
-  const ok = await api('POST', '/auth/concluir', { passe: v.dados.passe, perfil: 'contratante', nome: 'João Pereira', cidade: 'Nova Xavantina', uf: 'MT', senha: 'senha123', aceiteTermos: true, plataforma: 'android' });
+  const ok = await api('POST', '/auth/concluir', { passe: v.dados.passe, perfil: 'contratante', nome: 'João Pereira', cidade: 'Nova Xavantina', uf: 'MT', senha: 'senha123', aceiteTermos: true, idade: 40, plataforma: 'android' });
   assert.equal(ok.status, 200, JSON.stringify(ok.dados));
   assert.equal(ok.dados.novo, true);
 

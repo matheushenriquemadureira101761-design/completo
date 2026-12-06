@@ -33,7 +33,7 @@ async function api(metodo, caminho, corpo, token, extra = {}) {
 async function entrar(numero, perfil, nome) {
   const c = await api('POST', '/auth/codigo', { whatsapp: numero });
   const v = await api('POST', '/auth/verificar', { whatsapp: numero, codigo: c.dados._codigoTeste });
-  return api('POST', '/auth/concluir', { passe: v.dados.passe, perfil, nome, cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true });
+  return api('POST', '/auth/concluir', { passe: v.dados.passe, perfil, nome, cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true, idade: 40 });
 }
 const tok = async (n, p, nome) => { const r = await entrar(n, p, nome); assert.equal(r.status, 200, JSON.stringify(r.dados)); return r.dados.token; };
 const novoAnuncio = (titulo) => ({ categoria: 'maquinas', titulo, precoCentavos: 18000, unidade: 'hora', cidade: 'Nova Xavantina', uf: 'MT' });

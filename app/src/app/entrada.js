@@ -27,6 +27,7 @@ export default function Entrada() {
   const [senha, setSenha] = useState('');
   const [aceite, setAceite] = useState(false);
   const [perfil, setPerfil] = useState(null);
+  const [idade, setIdade] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erroGeral, setErroGeral] = useState(null);
 
@@ -37,6 +38,9 @@ export default function Entrada() {
   const emailOk = canal !== 'email' || (email.trim() && !erroEmail);
   const erroSenha = senha && senha.length < 6 ? 'A senha precisa ter pelo menos 6 caracteres.' : null;
   const nomeOk = nome.trim().length >= 3;
+  const anos = Number(idade);
+  const idadeOk = Number.isInteger(anos) && anos >= 18 && anos <= 120;
+  const erroIdade = idade && !idadeOk ? (anos > 0 && anos < 18 ? 'O AGROVINC é para maiores de 18 anos.' : 'Digite só números, por exemplo 45.') : null;
   const sugestoes = useMemo(() => (cidade ? [] : buscarCidades(cidadeBusca, 6)), [cidadeBusca, cidade]);
   const buscando = !cidade && cidadeBusca.trim().length >= 2;
 
@@ -44,6 +48,7 @@ export default function Entrada() {
   if (!nomeOk) falta.push('nome');
   if (!celOk) falta.push('celular');
   if (!perfil) falta.push('o que você vai fazer');
+  if (!idadeOk) falta.push('idade (maior de 18 anos)');
   if (!cidade) falta.push('cidade');
   if (!emailOk) falta.push('e-mail');
   if (erroSenha) falta.push('senha');
@@ -55,7 +60,7 @@ export default function Entrada() {
     setEnviando(true);
     try {
       const resp = await api('/auth/codigo', { metodo: 'POST', autenticado: false, corpo: { whatsapp: digitosCel, canal, email: canal === 'email' ? email.trim() : undefined } });
-      guardarRascunho({ nome: nome.trim(), cidade: cidade.nome, uf: cidade.uf, email: email.trim() || undefined, senha: senha || undefined, aceiteTermos: true, perfil });
+      guardarRascunho({ nome: nome.trim(), cidade: cidade.nome, uf: cidade.uf, email: email.trim() || undefined, senha: senha || undefined, aceiteTermos: true, perfil, idade: anos });
       router.push({ pathname: '/codigo', params: {
         whatsapp: digitosCel, canal: resp.canal, digitos: String(resp.digitos), espera: String(resp.esperaSeg),
         destino: resp.canal === 'email' ? email.trim() : formatarCelular(digitosCel), email: canal === 'email' ? email.trim() : '',
@@ -92,6 +97,9 @@ export default function Entrada() {
         value={formatarCelular(celular)} onChangeText={(t) => setCelular(normalizarCelular(t).slice(0, 13))}
         estado={erroCel ? 'erro' : celOk ? 'ok' : null} erro={erroCel} ok={celOk ? 'Número de WhatsApp válido' : null} />
 
+      <Campo rotulo="Sua idade" placeholder="Ex.: 45" keyboardType="number-pad" maxLength={3} value={idade} onChangeText={(v) => setIdade(v.replace(/D/g, ''))}
+        estado={erroIdade ? 'erro' : idadeOk ? 'ok' : null} erro={erroIdade} />
+
       <View style={{ gap: 6 }}>
         <Rotulo>Cidade</Rotulo>
         {cidade ? (
@@ -121,19 +129,8 @@ export default function Entrada() {
         {buscando && sugestoes.length === 0 && <Mensagem>Nenhuma cidade encontrada. Confira como está escrito.</Mensagem>}
       </View>
 
-      <View style={{ gap: 8 }}>
-        <Rotulo>Por onde você quer receber o código de acesso?</Rotulo>
-        <Escolha opcoes={CANAIS} valor={canal} aoMudar={setCanal} />
-      </View>
-      {canal === 'email' && (
-        <Campo rotulo="Seu e-mail" placeholder="nome@exemplo.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress"
-          value={email} onChangeText={(t) => setEmail(t.replace(/\s/g, ''))} estado={erroEmail ? 'erro' : email && !erroEmail ? 'ok' : null} erro={erroEmail} />
-      )}
-      <Texto suave style={{ fontSize: 13, lineHeight: 19 }}>Por segurança, o código chega só para você. Ele nunca aparece aqui no aplicativo.</Texto>
-
-      <Campo rotulo="Criar senha (opcional)" placeholder="Pelo menos 6 caracteres" secureTextEntry autoComplete="new-password" textContentType="newPassword"
-        value={senha} onChangeText={setSenha} estado={erroSenha ? 'erro' : null} erro={erroSenha} />
-      <Texto suave style={{ fontSize: 13, lineHeight: 19, marginTop: -8 }}>Com senha, dá para entrar sem código se você trocar de celular.</Texto>
+      <Texto suave style={{ fontSize: 14, lineHeight: 20 }}>{canal === 'sms' ? 'O código chega por SMS.' : 'O código chega no seu WhatsApp.'} Ele é só seu, não mostre para ninguém.</Texto>
+      <Botao tipo="link" titulo={canal === 'sms' ? 'Prefiro receber pelo WhatsApp' : 'Não uso WhatsApp? Receber por SMS'} aoTocar={() => setCanal(canal === 'sms' ? 'whatsapp' : 'sms')} />
 
       <Pressable onPress={() => setAceite(!aceite)} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }} accessibilityRole="checkbox" accessibilityState={{ checked: aceite }}>
         <View style={[estilos.caixa, aceite && { backgroundColor: cor.dourado, borderColor: cor.dourado }]}>

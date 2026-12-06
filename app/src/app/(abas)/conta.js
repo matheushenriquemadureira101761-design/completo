@@ -143,6 +143,10 @@ export default function Conta() {
         <Mensagem tipo="aviso">Dica: cadastre uma senha em "Trocar senha" para entrar sem precisar de código toda vez.</Mensagem>
       )}
       {erro && <Mensagem>{erro}</Mensagem>}
+      <Grupo titulo="Ajuda para usar">
+        <Item titulo="Como usar o app" sub="Passo a passo, do começo" aoTocar={() => router.push('/primeiros-passos')} />
+      </Grupo>
+
       <Grupo titulo="O que eu faço aqui">
         <Item titulo="Meus pedidos e negócios" sub="Orçamentos, propostas e entregas" aoTocar={() => router.push('/meus-negocios')} />
         <Item titulo="Minhas conversas" aoTocar={() => router.push('/conversas')} />

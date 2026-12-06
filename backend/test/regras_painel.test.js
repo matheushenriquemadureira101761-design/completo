@@ -22,7 +22,7 @@ after(async () => { await consulta("DELETE FROM configuracoes WHERE chave = 'reg
 async function entrarNova(numero, nome) {
   const c = await app.api('POST', '/auth/codigo', { whatsapp: numero, canal: 'whatsapp' });
   const v = await app.api('POST', '/auth/verificar', { whatsapp: numero, codigo: c.dados._codigoTeste });
-  return app.api('POST', '/auth/concluir', { passe: v.dados.passe, nome, cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true, plataforma: 'android' });
+  return app.api('POST', '/auth/concluir', { passe: v.dados.passe, nome, cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true, idade: 40, plataforma: 'android' });
 }
 
 test('o painel exige a chave e, sem escolha, valem as decisões de sempre', async () => {

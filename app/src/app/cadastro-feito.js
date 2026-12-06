@@ -29,7 +29,8 @@ export default function CadastroFeito() {
       </View>}
       <Texto centro>Use à vontade: procure máquinas, fretes e serviços, fale com quem oferece e anuncie o que você oferece.</Texto>
       <Nota>{noTeste ? 'Depois do teste você continua no plano Gratuito, sem perder nada. Vamos te avisar antes de acabar.' : 'Você está no plano Gratuito, que é para sempre. Quando quiser mais, é só conhecer o Plano Básico.'}</Nota>
-      <Botao titulo="Começar a usar" aoTocar={() => router.replace('/inicio')} />
+      <Botao titulo="Aprender a usar o app (2 minutos)" aoTocar={() => router.replace('/primeiros-passos')} />
+      <Botao tipo="contorno" titulo="Começar a usar" aoTocar={() => router.replace('/inicio')} />
     </Tela>
   );
 }

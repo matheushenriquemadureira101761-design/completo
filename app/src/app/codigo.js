@@ -8,6 +8,7 @@ import { api, lerCodigoDeTeste } from '../servicos/api';
 import { lerRascunho, limparRascunho, limparRecuperacao, salvarToken } from '../servicos/sessao';
 import { registrarNotificacoes } from '../servicos/notificacoes';
 import { extrairCodigo } from '../servicos/ganchos';
+import { definirEscala } from '../servicos/letras';
 import { cor, fonte } from '../tema';
 
 const POR_CANAL = { whatsapp: 'pelo WhatsApp', sms: 'por SMS', email: 'por e-mail' };
@@ -62,6 +63,8 @@ export default function ConfirmarCodigo() {
         : { ...lerRascunho(), passe, plataforma: Platform.OS };
       const r = await api('/auth/concluir', { metodo: 'POST', autenticado: false, corpo });
       await salvarToken(r.token);
+      // Quem tem 60 anos ou mais já começa com as letras bem grandes (pode mudar em Minha conta).
+      if (r.novo && Number(corpo.idade) >= 60) definirEscala(1.5);
       limparRascunho();
       limparRecuperacao();
       registrarNotificacoes();

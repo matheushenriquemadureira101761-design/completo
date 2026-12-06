@@ -34,7 +34,7 @@ async function api(metodo, caminho, corpo, token) {
 async function conta(numero, perfil, nome, cidade = 'Nova Xavantina', uf = 'MT') {
   const c = await api('POST', '/auth/codigo', { whatsapp: numero });
   const v = await api('POST', '/auth/verificar', { whatsapp: numero, codigo: c.dados._codigoTeste });
-  const f = await api('POST', '/auth/concluir', { passe: v.dados.passe, perfil, nome, cidade, uf, aceiteTermos: true });
+  const f = await api('POST', '/auth/concluir', { passe: v.dados.passe, perfil, nome, cidade, uf, aceiteTermos: true, idade: 40 });
   assert.equal(f.status, 200, JSON.stringify(f.dados));
   // A conta criada aqui já passou dos 7 dias de teste (plano Gratuito). O teste de quem acabou de entrar fica em revisao_geral.test.js.
   const me = await api('GET', '/me', null, f.dados.token);

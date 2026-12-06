@@ -53,7 +53,7 @@ test('troca de número: exige o código enviado ao NÚMERO NOVO, não duplica co
   // segunda sessão do Beto (outro celular)
   const c = await post(null, '/auth/codigo', { whatsapp: '(66) 99999-1402' });
   const v = await post(null, '/auth/verificar', { whatsapp: '(66) 99999-1402', codigo: c.dados._codigoTeste });
-  const f = await post(null, '/auth/concluir', { passe: v.dados.passe, aceiteTermos: true });
+  const f = await post(null, '/auth/concluir', { passe: v.dados.passe, aceiteTermos: true, idade: 40 });
   const sessaoB = f.dados.token;
   assert.equal((await app.api('GET', '/me', null, sessaoB)).status, 200);
 

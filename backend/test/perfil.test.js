@@ -29,7 +29,7 @@ test('o cadastro guarda o perfil escolhido', async () => {
 test('perfil inválido no cadastro é recusado', async () => {
   const c = await app.api('POST', '/auth/codigo', { whatsapp: '(66) 99999-6199', canal: 'whatsapp' });
   const v = await app.api('POST', '/auth/verificar', { whatsapp: '(66) 99999-6199', codigo: c.dados._codigoTeste });
-  const f = await app.api('POST', '/auth/concluir', { passe: v.dados.passe, perfil: 'qualquer', nome: 'Fulano de Tal', cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true });
+  const f = await app.api('POST', '/auth/concluir', { passe: v.dados.passe, perfil: 'qualquer', nome: 'Fulano de Tal', cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true, idade: 40 });
   assert.equal(f.status, 400);
   assert.equal(f.dados.codigo, 'perfil');
 });
@@ -70,4 +70,18 @@ test('zerar banco de teste: apaga uma vez por valor e nunca fora do modo de test
   assert.equal((await consulta('SELECT COUNT(*)::int n FROM usuarios')).rows[0].n, 0);
   assert.equal(await zerarBancoDeTeste(), false, 'o mesmo valor não apaga de novo');
   delete process.env.ZERAR_BANCO;
+});
+
+test('cadastro pede idade: só números e só maior de 18 anos; a idade volta no /me', async () => {
+  async function tentar(numero, idade) {
+    const c = await app.api('POST', '/auth/codigo', { whatsapp: numero, canal: 'whatsapp' });
+    const v = await app.api('POST', '/auth/verificar', { whatsapp: numero, codigo: c.dados._codigoTeste });
+    return app.api('POST', '/auth/concluir', { passe: v.dados.passe, perfil: 'precisa', idade, nome: 'Fulano de Tal', cidade: 'Nova Xavantina', uf: 'MT', aceiteTermos: true });
+  }
+  assert.equal((await tentar('(66) 99999-6201', undefined)).dados.codigo, 'idade');
+  assert.equal((await tentar('(66) 99999-6202', 'abc')).dados.codigo, 'idade');
+  assert.equal((await tentar('(66) 99999-6203', 17)).dados.codigo, 'menor_de_idade');
+  const ok = await tentar('(66) 99999-6204', 68);
+  assert.equal(ok.status, 200, JSON.stringify(ok.dados));
+  assert.equal((await app.api('GET', '/me', null, ok.dados.token)).dados.usuario.idade, 68);
 });
