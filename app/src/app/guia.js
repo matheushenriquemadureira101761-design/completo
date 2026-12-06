@@ -5,12 +5,11 @@ import Tela from '../componentes/Tela';
 import MapaGuia from '../componentes/MapaGuia';
 import { Botao, Campo, Mensagem, Texto } from '../componentes/ui';
 import { api } from '../servicos/api';
-import { exigirConta } from '../servicos/gate';
 import { cor, fonte, raio, sombra } from '../tema';
 
 // Guia da região: empresas e serviços do campo cadastrados pela equipe da AGROVINC a partir de informação comercial pública.
-// É só consulta: a AGROVINC não contata essas empresas, não dá nota e não diz que são parceiras. A própria empresa pode pedir para
-// reivindicar, corrigir ou remover o cadastro.
+// É só consulta: a AGROVINC não contata essas empresas, não dá nota e não diz que são parceiras. Só a equipe, pelo painel, corrige ou remove.
+// Telefone: só no plano Básico em diante (o servidor decide e nem envia o número aos demais).
 function Chip({ texto, ativo, aoTocar }) {
   return (
     <Pressable onPress={aoTocar} accessibilityRole="button" accessibilityState={{ selected: ativo }}
@@ -20,43 +19,30 @@ function Chip({ texto, ativo, aoTocar }) {
   );
 }
 
-function CartaoEmpresa({ e }) {
-  const [aberto, setAberto] = useState(null); // 'minha' | 'corrigir' | 'remover'
-  const [mensagem, setMensagem] = useState('');
-  const [aviso, setAviso] = useState(null);
-  const [enviando, setEnviando] = useState(false);
+// Endereço para abrir no aplicativo de mapas do celular (Google Maps ou o que a pessoa usa); no navegador abre o Google Maps.
+function urlDoMapa(e) {
+  const q = Number.isFinite(e.lat) && Number.isFinite(e.lng) ? `${e.lat},${e.lng}` : encodeURIComponent(`${e.nome} ${e.endereco ?? ''} ${e.cidade} ${e.uf}`);
+  return `https://www.google.com/maps/search/?api=1&query=${q}`;
+}
 
-  async function enviar() {
-    if (!(await exigirConta('fazer este pedido'))) return;
-    setEnviando(true); setAviso(null);
-    try {
-      await api(`/guia/${e.id}/pedido`, { metodo: 'POST', corpo: { tipo: aberto, mensagem } });
-      setAviso({ tipo: 'ok', texto: 'Pedido enviado. A equipe da AGROVINC vai analisar.' }); setAberto(null); setMensagem('');
-    } catch (x) { setAviso({ tipo: 'erro', texto: x.message }); } finally { setEnviando(false); }
-  }
-
+function CartaoEmpresa({ e, telefoneLiberado }) {
   return (
     <View style={estilos.cartao}>
-      <Text style={estilos.nome}>{e.nome}</Text>
-      <Text style={estilos.tipo}>{e.tipoNome} · {e.cidade}-{e.uf}</Text>
-      {e.servicos ? <Text style={estilos.texto}>{e.servicos}</Text> : null}
-      {e.endereco ? <Text style={estilos.apagado}>{e.endereco}</Text> : null}
-      <View style={estilos.selo}><Text style={estilos.seloTexto}>Encontrada na região · dados públicos</Text></View>
-      {e.site ? <Botao tipo="contorno" titulo="Abrir o site da empresa" aoTocar={() => Linking.openURL(e.site)} /> : null}
-      {e.telefone ? <Botao tipo="contorno" titulo={`Ligar · ${e.telefoneBR}`} aoTocar={() => Linking.openURL(`tel:${e.telefone}`)} /> : null}
-      <View style={estilos.linhaLinks}>
-        <Pressable onPress={() => setAberto(aberto === 'minha' ? null : 'minha')} accessibilityRole="button" hitSlop={6}><Text style={estilos.link}>É minha empresa</Text></Pressable>
-        <Pressable onPress={() => setAberto(aberto === 'corrigir' ? null : 'corrigir')} accessibilityRole="button" hitSlop={6}><Text style={estilos.link}>Corrigir</Text></Pressable>
-        <Pressable onPress={() => setAberto(aberto === 'remover' ? null : 'remover')} accessibilityRole="button" hitSlop={6}><Text style={estilos.link}>Remover</Text></Pressable>
-      </View>
-      {aberto && (
-        <View style={{ gap: 10 }}>
-          <Campo rotulo={aberto === 'minha' ? 'Como a equipe fala com você?' : aberto === 'corrigir' ? 'O que está errado?' : 'Quer dizer o motivo? (opcional)'}
-            value={mensagem} onChangeText={setMensagem} multiline maxLength={500} placeholder={aberto === 'minha' ? 'Seu nome e um telefone' : ''} />
-          <Botao titulo="Enviar pedido" aoTocar={enviar} carregando={enviando} />
+      <View style={estilos.cabeca}>
+        <View style={estilos.inicial}><Text style={estilos.inicialTexto}>{String(e.nome).trim().charAt(0).toUpperCase()}</Text></View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={estilos.nome}>{e.nome}</Text>
+          <Text style={estilos.tipo}>{e.tipoNome}</Text>
         </View>
-      )}
-      {aviso && <Mensagem tipo={aviso.tipo}>{aviso.texto}</Mensagem>}
+      </View>
+      <Text style={estilos.local}>{e.cidade}-{e.uf}{e.endereco ? ` · ${e.endereco}` : ''}</Text>
+      {e.servicos ? <Text style={estilos.texto}>{e.servicos}</Text> : null}
+      <View style={estilos.botoes}>
+        <Botao tipo="contorno" titulo="Ver no mapa" aoTocar={() => Linking.openURL(urlDoMapa(e))} />
+        {e.site ? <Botao tipo="contorno" titulo="Abrir o site" aoTocar={() => Linking.openURL(e.site)} /> : null}
+        {e.telefone ? <Botao titulo={`Ligar · ${e.telefoneBR}`} aoTocar={() => Linking.openURL(`tel:${e.telefone}`)} /> : null}
+        {!e.telefone && e.temTelefone && !telefoneLiberado ? <Botao tipo="link" titulo="Ver o telefone (plano Básico)" aoTocar={() => router.push('/planos')} /> : null}
+      </View>
     </View>
   );
 }
@@ -88,8 +74,8 @@ export default function Guia() {
       {carregando && !dados && !erro && <ActivityIndicator color={cor.dourado} />}
       {dados?.itens.length === 0 && !carregando && <Texto centro>{q || tipo ? 'Nada encontrado com esse filtro.' : 'O guia ainda não tem empresas cadastradas.'}</Texto>}
       {dados?.itens.some((e) => Number.isFinite(e.lat)) && <MapaGuia itens={dados.itens} />}
-      {dados?.itens.map((e) => <CartaoEmpresa key={e.id} e={e} />)}
-      {dados?.itens.length > 0 && <Texto suave centro>Empresas encontradas na região pela AGROVINC, a partir de informações públicas. Dados do OpenStreetMap (© colaboradores) e de pesquisa pública. Antes de fechar negócio, confirme os detalhes direto com a empresa.</Texto>}
+      {dados?.itens.map((e) => <CartaoEmpresa key={e.id} e={e} telefoneLiberado={dados.telefoneLiberado} />)}
+      {dados?.itens.length > 0 && <Texto suave centro>Empresas encontradas na região pela AGROVINC, a partir de informações públicas. Dados do OpenStreetMap (© colaboradores). Antes de fechar negócio, confirme os detalhes direto com a empresa. Telefone das empresas aparece no plano Básico.</Texto>}
     </Tela>
   );
 }
@@ -97,13 +83,13 @@ export default function Guia() {
 const estilos = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1 },
-  cartao: { padding: 16, borderRadius: raio.cartao, backgroundColor: cor.folha, borderWidth: 1, borderColor: cor.borda, gap: 8, ...sombra.suave },
-  nome: { fontFamily: fonte.forte, fontSize: 16, color: cor.texto },
+  cartao: { padding: 16, borderRadius: raio.cartao, backgroundColor: cor.folha, borderWidth: 1, borderColor: cor.borda, gap: 10, ...sombra.suave },
+  cabeca: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  inicial: { width: 46, height: 46, borderRadius: 14, backgroundColor: cor.verde, alignItems: 'center', justifyContent: 'center' },
+  inicialTexto: { fontFamily: fonte.titulo, fontSize: 22, color: '#FFFFFF' },
+  nome: { fontFamily: fonte.forte, fontSize: 17, color: cor.texto },
   tipo: { fontFamily: fonte.media, fontSize: 13, color: cor.verde },
+  local: { fontFamily: fonte.normal, fontSize: 14, color: cor.textoSuave },
   texto: { fontFamily: fonte.normal, fontSize: 14, color: cor.textoSuave, lineHeight: 20 },
-  apagado: { fontFamily: fonte.normal, fontSize: 12, color: cor.textoApagado },
-  selo: { alignSelf: 'flex-start', backgroundColor: cor.aviso, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  seloTexto: { fontFamily: fonte.media, fontSize: 11, color: cor.textoSuave },
-  linhaLinks: { flexDirection: 'row', gap: 18, flexWrap: 'wrap', marginTop: 2 },
-  link: { fontFamily: fonte.forte, fontSize: 13, color: cor.verde, textDecorationLine: 'underline' },
+  botoes: { gap: 8, marginTop: 2 },
 });

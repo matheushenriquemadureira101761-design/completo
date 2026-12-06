@@ -33,7 +33,17 @@ const PASTA_WEB = path.join(RAIZ, '..', 'app', 'dist'); // versão web do app (s
 export function criarApp() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(helmet());
+  // O mapa do Guia roda num quadro dentro da versão web e carrega o Leaflet (unpkg) e as imagens do OpenStreetMap; o quadro herda esta política.
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+        'script-src': ["'self'", "'unsafe-inline'", 'https://unpkg.com'],
+        'style-src': ["'self'", 'https:', "'unsafe-inline'"],
+        'img-src': ["'self'", 'data:', 'blob:', 'https://*.openstreetmap.org', 'https://unpkg.com'],
+      },
+    },
+  }));
   app.use(cors());
   // Guarda o corpo original: a Meta assina os webhooks sobre ele.
   const guardarBruto = (req, _res, buf) => { req.corpoBruto = buf; };

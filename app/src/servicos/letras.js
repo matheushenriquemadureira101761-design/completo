@@ -5,7 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 
 // O padrão já é "Grande": muita gente do campo tem mais idade e as letras pequenas cansam. Quem quiser, volta ao Normal em Minha conta.
 export const OPCOES = [{ valor: 1, nome: 'Normal' }, { valor: 1.25, nome: 'Grande' }, { valor: 1.5, nome: 'Bem grande' }];
-const PADRAO = 1.25;
+const PADRAO = 1;
 const CHAVE = 'agrovinc_letras';
 const web = Platform.OS === 'web';
 let escala = PADRAO;

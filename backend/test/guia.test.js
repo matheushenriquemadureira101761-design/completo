@@ -40,14 +40,20 @@ test('só a equipe cadastra, e só empresa com telefone comercial', async () => 
   assert.equal((await criar({ ...OFICINA, nome: 'Sem CNPJ Mecânica', cnpj: '', telefone: '' })).status, 201, 'CNPJ e telefone são opcionais');
 });
 
-test('lista no app: cidade da pessoa primeiro, busca sem acento, filtro por tipo, sem dado interno', async () => {
+test('lista no app: cidade da pessoa primeiro, busca sem acento, filtro por tipo, sem dado interno, telefone só no Básico', async () => {
   await criar({ ...OFICINA, nome: 'Drone Agro Barra', tipo: 'drone', cidade: 'Barra do Garças', cnpj: '', telefone: '(66) 99999-0000', servicos: 'Pulverização com drone' });
   await criar({ ...OFICINA, nome: 'Aviação Agrícola Cuiabá', tipo: 'aviacao', cidade: 'Cuiabá', cnpj: '', telefone: '' });
   const r = (await app.api('GET', '/guia', null, pessoa.token)).dados;
   assert.equal(r.itens[0].cidade, 'Nova Xavantina', 'a cidade da pessoa vem primeiro');
   assert.deepEqual(r.itens.map((e) => e.cidade), ['Nova Xavantina', 'Nova Xavantina', 'Cuiabá', 'Barra do Garças'].sort((a, b) => (a === 'Nova Xavantina' ? -1 : b === 'Nova Xavantina' ? 1 : 0)), 'as da cidade primeiro, o resto do estado depois');
   assert.ok(r.itens.every((e) => e.situacao === 'identificada' && !('fonte' in e) && !('cnpj' in e) && !('nota' in e)));
-  assert.equal(r.itens.find((e) => e.nome === 'Drone Agro Barra').telefoneBR, '(66) 99999-0000');
+  // A pessoa do teste está no plano Gratuito: o número nem é enviado. Com Básico (cortesia), aparece.
+  assert.equal(r.itens.find((e) => e.nome === 'Drone Agro Barra').telefoneBR, '');
+  assert.equal(r.telefoneLiberado, false);
+  await consulta("UPDATE usuarios SET basico_ate = CURRENT_DATE + 30 WHERE whatsapp LIKE '%999995101'");
+  const comBasico = (await app.api('GET', '/guia', null, pessoa.token)).dados;
+  assert.equal(comBasico.telefoneLiberado, true);
+  assert.equal(comBasico.itens.find((e) => e.nome === 'Drone Agro Barra').telefoneBR, '(66) 99999-0000');
   assert.equal((await app.api('GET', '/guia?tipo=drone', null, pessoa.token)).dados.itens.length, 1);
   assert.equal((await app.api('GET', '/guia?q=PULVERIZACAO', null, pessoa.token)).dados.itens[0].nome, 'Drone Agro Barra');
   assert.equal((await app.api('GET', '/guia?tipo=padaria', null, pessoa.token)).status, 400);
@@ -69,22 +75,14 @@ test('equipe esconde, edita e remove; o app acompanha', async () => {
   assert.equal((await app.api('POST', '/admin/guia/999999/remover', null, null, EQUIPE)).status, 404);
 });
 
-test('a empresa pede para reivindicar, corrigir ou remover; vai para a fila da equipe', async () => {
+test('ninguém de fora mexe no cadastro (só a equipe pelo painel); busca aceita erro de digitação; telefone só no Básico em diante', async () => {
   const oficina = (await app.api('GET', '/guia', null, pessoa.token)).dados.itens.find((e) => e.nome === OFICINA.nome);
-  assert.equal((await app.api('POST', `/guia/${oficina.id}/pedido`, { tipo: 'minha', mensagem: 'Sou o dono, falem comigo' })).status, 401, 'exige conta');
-  assert.equal((await app.api('POST', `/guia/${oficina.id}/pedido`, { tipo: 'minha', mensagem: '' }, pessoa.token)).status, 400, 'conte o que precisa');
-  assert.equal((await app.api('POST', `/guia/${oficina.id}/pedido`, { tipo: 'inventado', mensagem: 'xxxxxx' }, pessoa.token)).status, 400);
-  const a = await app.api('POST', `/guia/${oficina.id}/pedido`, { tipo: 'minha', mensagem: 'Sou o dono, falem comigo' }, pessoa.token);
-  assert.equal(a.status, 201);
-  assert.equal(a.dados.repetido, false);
-  assert.equal((await app.api('POST', `/guia/${oficina.id}/pedido`, { tipo: 'minha', mensagem: 'Sou o dono, falem comigo' }, pessoa.token)).dados.repetido, true, 'não duplica');
-  assert.equal((await app.api('POST', `/guia/${oficina.id}/pedido`, { tipo: 'remover' }, pessoa.token)).status, 201, 'remover não exige mensagem');
-  assert.equal((await app.api('POST', '/guia/999999/pedido', { tipo: 'remover' }, pessoa.token)).status, 404);
-
-  const fila = (await app.api('GET', '/admin/guia/pedidos', null, null, EQUIPE)).dados.itens;
-  assert.equal(fila.length, 2);
-  assert.equal(fila.find((p) => p.tipo === 'minha').pessoa, 'Produtor do Guia');
-  assert.equal((await app.api('POST', `/admin/guia/pedidos/${fila[0].id}/resolver`, null, null, EQUIPE)).status, 200);
-  assert.equal((await app.api('POST', `/admin/guia/pedidos/${fila[0].id}/resolver`, null, null, EQUIPE)).status, 404, 'já resolvido');
-  assert.equal((await app.api('GET', '/admin/guia/pedidos', null, null, EQUIPE)).dados.itens.length, 1);
+  assert.equal((await app.api('POST', `/guia/${oficina.id}/pedido`, { tipo: 'remover' }, pessoa.token)).status, 404, 'não existe mais pedido pelo app');
+  assert.equal((await app.api('GET', '/guia?q=oficna', null, pessoa.token)).dados.itens.length > 0, true, 'erro de digitação ainda acha');
+  assert.equal((await app.api('GET', '/guia?q=xyzabc', null, pessoa.token)).dados.itens.length, 0);
+  // Visitante e plano Gratuito não veem o telefone (a pessoa nova está nos 7 dias do Básico, então vê).
+  const visitante = (await app.api('GET', '/guia?cidade=Nova%20Xavantina&uf=MT')).dados;
+  assert.ok(visitante.itens.every((e) => e.telefone === '' && e.telefoneBR === ''));
+  assert.ok(visitante.itens.some((e) => e.temTelefone));
+  assert.equal(visitante.telefoneLiberado, false);
 });

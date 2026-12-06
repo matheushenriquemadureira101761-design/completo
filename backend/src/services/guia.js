@@ -4,6 +4,8 @@
 import { consulta } from '../db.js';
 import { ErroApp } from '../lib/erros.js';
 import { cidadeExiste, soDigitos, DDDS_VALIDOS } from '../lib/validacao.js';
+import { planoDo } from './assinaturas.js';
+import { podeVerWhatsApp } from '../lib/planos.js';
 
 export const TIPOS = {
   oficina: 'Oficina e conserto de máquinas',
@@ -54,21 +56,41 @@ function validar(corpo = {}) {
 
 const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-function paraOApp(e) {
-  return { id: Number(e.id), nome: e.nome, tipo: e.tipo, tipoNome: TIPOS[e.tipo], servicos: e.servicos, cidade: e.cidade, uf: e.uf, endereco: e.endereco, site: e.site || '', lat: e.lat ?? null, lng: e.lng ?? null, telefone: e.telefone, telefoneBR: mostrarTelefone(e.telefone), situacao: 'identificada' };
+// Distância de edição (quantas letras trocar, tirar ou pôr para uma palavra virar a outra).
+function distancia(a, b) {
+  const m = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) m[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return m[a.length][b.length];
+}
+/** Busca que aceita erro de digitação: cada palavra buscada precisa estar no texto, escrita igual ou com 1 a 2 letras erradas. */
+export function combinaBusca(busca, texto) {
+  const palavras = semAcento(texto).split(/[^a-z0-9]+/).filter(Boolean);
+  const inteiro = semAcento(texto);
+  return semAcento(busca).split(/[^a-z0-9]+/).filter(Boolean).every((t) => {
+    if (inteiro.includes(t)) return true;
+    const tolera = t.length >= 7 ? 2 : t.length >= 4 ? 1 : 0;
+    return tolera > 0 && palavras.some((w) => distancia(t, w) <= tolera || (w.length > t.length && distancia(t, w.slice(0, t.length)) <= tolera));
+  });
+}
+
+function paraOApp(e, mostrarFone = true) {
+  return { id: Number(e.id), nome: e.nome, tipo: e.tipo, tipoNome: TIPOS[e.tipo], servicos: e.servicos, cidade: e.cidade, uf: e.uf, endereco: e.endereco, site: e.site || '', lat: e.lat ?? null, lng: e.lng ?? null, temTelefone: Boolean(e.telefone), telefone: mostrarFone ? e.telefone : '', telefoneBR: mostrarFone ? mostrarTelefone(e.telefone) : '', situacao: 'identificada' };
 }
 
 /** Lista para o app. Mostra primeiro a cidade da pessoa, depois o resto do estado, depois o resto. Nunca devolve fonte ou dado interno. */
-export async function listar({ cidade, uf, tipo, q }) {
+export async function listar({ cidade, uf, tipo, q, usuario }) {
+  // Telefone das empresas: só para quem está no Básico (inclui os 7 dias de teste) ou no Pró. No Gratuito e para visitante, não aparece.
+  const verFone = usuario?.id ? podeVerWhatsApp(await planoDo(usuario)) : false;
   const params = [];
   const onde = ['visivel'];
   if (tipo) { if (!TIPOS[tipo]) throw new ErroApp(400, 'Tipo de serviço inválido.', 'tipo'); params.push(tipo); onde.push(`tipo = $${params.length}`); }
   const { rows } = await consulta(`SELECT * FROM guia_empresas WHERE ${onde.join(' AND ')} ORDER BY nome LIMIT 1000`, params);
   const busca = semAcento(q ?? '').trim();
-  const lista = rows.filter((e) => !busca || semAcento(`${e.nome} ${e.servicos} ${TIPOS[e.tipo]} ${e.cidade}`).includes(busca));
+  const lista = rows.filter((e) => !busca || combinaBusca(busca, `${e.nome} ${e.servicos} ${TIPOS[e.tipo]} ${e.cidade}`));
   const peso = (e) => (e.cidade === cidade && e.uf === uf ? 0 : e.uf === uf ? 1 : 2);
   lista.sort((a, b) => peso(a) - peso(b) || a.nome.localeCompare(b.nome, 'pt-BR'));
-  return { tipos: Object.entries(TIPOS).map(([id, nome]) => ({ id, nome })), itens: lista.slice(0, 300).map(paraOApp) };
+  return { tipos: Object.entries(TIPOS).map(([id, nome]) => ({ id, nome })), telefoneLiberado: verFone, itens: lista.slice(0, 300).map((e) => paraOApp(e, verFone)) };
 }
 
 /** Pedido da própria empresa (ou de quem a representa): é minha, corrigir ou remover. Vai para a fila da equipe; nada é automático. */

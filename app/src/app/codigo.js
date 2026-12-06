@@ -64,8 +64,8 @@ export default function ConfirmarCodigo() {
         : { ...lerRascunho(), passe, plataforma: Platform.OS };
       const r = await api('/auth/concluir', { metodo: 'POST', autenticado: false, corpo });
       await salvarToken(r.token);
-      // Quem tem 60 anos ou mais já começa com as letras bem grandes (pode mudar em Minha conta).
-      if (r.novo && Number(corpo.idade) >= 60) definirEscala(1.5);
+      // Letra pela idade: menos de 40 anos começa no Normal; de 40 anos para cima começa no Grande (ninguém começa no gigante; dá para mudar em Minha conta).
+      if (r.novo) definirEscala(Number(corpo.idade) >= 40 ? 1.25 : 1);
       if (r.novo) iniciarAjudante(); // o ajudante acompanha os primeiros passos (dá para fechar)
       limparRascunho();
       limparRecuperacao();
