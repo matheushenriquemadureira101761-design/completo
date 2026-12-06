@@ -9,6 +9,7 @@ import { lerRascunho, limparRascunho, limparRecuperacao, salvarToken } from '../
 import { registrarNotificacoes } from '../servicos/notificacoes';
 import { extrairCodigo } from '../servicos/ganchos';
 import { definirEscala } from '../servicos/letras';
+import { iniciarAjudante } from '../servicos/ajudante';
 import { cor, fonte } from '../tema';
 
 const POR_CANAL = { whatsapp: 'pelo WhatsApp', sms: 'por SMS', email: 'por e-mail' };
@@ -65,6 +66,7 @@ export default function ConfirmarCodigo() {
       await salvarToken(r.token);
       // Quem tem 60 anos ou mais já começa com as letras bem grandes (pode mudar em Minha conta).
       if (r.novo && Number(corpo.idade) >= 60) definirEscala(1.5);
+      if (r.novo) iniciarAjudante(); // o ajudante acompanha os primeiros passos (dá para fechar)
       limparRascunho();
       limparRecuperacao();
       registrarNotificacoes();

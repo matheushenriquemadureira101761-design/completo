@@ -9,6 +9,7 @@ import { WorkSans_400Regular, WorkSans_500Medium, WorkSans_600SemiBold, WorkSans
 import { cor } from '../tema';
 import '../servicos/notificacoes';
 import AvisoSemRede from '../componentes/AvisoSemRede';
+import Ajudante from '../componentes/Ajudante';
 
 // A abertura nativa (símbolo sobre fundo escuro) fica até a foto da abertura carregar (ver app/index.js).
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -32,6 +33,7 @@ export default function Layout() {
         <Stack.Screen name="index" options={{ animation: 'fade' }} />
       </Stack>
       <AvisoSemRede />
+      <Ajudante />
     </SafeAreaProvider>
   );
 }
