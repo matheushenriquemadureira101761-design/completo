@@ -1,0 +1,31 @@
+# Teste na internet (Render): sobe o servidor + o painel da equipe + um banco PostgreSQL de uma vez.
+# Guia: TESTE-NA-INTERNET.md. Isto é para TESTAR (MODO_TESTE ligado). Para valer de verdade, veja backend/.env.example.
+services:
+  - type: web
+    name: agrovinc-servidor
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /pronto
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: agrovinc-banco, property: connectionString }
+      - key: PORTA
+        value: 3333
+      - key: NODE_ENV
+        value: development
+      - key: MODO_TESTE
+        value: "true"
+      - key: SEGREDO_SERVIDOR
+        generateValue: true
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: ROTAS_URL
+        value: https://router.project-osrm.org
+
+databases:
+  - name: agrovinc-banco
+    plan: free
+    databaseName: agrovinc
+    user: agrovinc
