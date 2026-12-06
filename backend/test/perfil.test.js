@@ -59,3 +59,15 @@ test('dá para trocar o perfil depois, e o novo perfil libera as funções', asy
   const v = await app.api('POST', '/veiculos', { tipo: 'bau', marcaModelo: 'Baú', capacidadeKg: 4000 }, produtor.token);
   assert.equal(v.status, 201);
 });
+
+test('zerar banco de teste: apaga uma vez por valor e nunca fora do modo de teste', async () => {
+  const { zerarBancoDeTeste } = await import('../src/zerar-teste.js');
+  const { consulta } = await import('../src/db.js');
+  assert.equal(await zerarBancoDeTeste(), false, 'sem a variável, não faz nada');
+  process.env.ZERAR_BANCO = 'teste-um';
+  assert.ok((await consulta('SELECT COUNT(*)::int n FROM usuarios')).rows[0].n > 0);
+  assert.equal(await zerarBancoDeTeste(), true);
+  assert.equal((await consulta('SELECT COUNT(*)::int n FROM usuarios')).rows[0].n, 0);
+  assert.equal(await zerarBancoDeTeste(), false, 'o mesmo valor não apaga de novo');
+  delete process.env.ZERAR_BANCO;
+});

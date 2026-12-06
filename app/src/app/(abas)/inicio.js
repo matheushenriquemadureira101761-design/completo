@@ -124,6 +124,15 @@ export default function Inicio() {
           </Pressable>
         )}
 
+        <Pressable accessibilityRole="button" accessibilityLabel="Guia da região. Encontre empresas e prestadores perto de você" onPress={() => router.push('/guia')} style={({ pressed }) => [estilos.guiaGrande, pressed && { opacity: 0.92 }]}>
+          <View style={estilos.guiaIcone}><Icone nome="servicos" cor={cor.dourado} t={30} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={estilos.guiaTitulo}>Guia da região</Text>
+            <Text style={estilos.guiaSub}>Ache empresas e prestadores perto de você: oficina, drone, avião agrícola, guincho, frete e mais.</Text>
+            <Text style={estilos.guiaChamada}>Abrir o guia ›</Text>
+          </View>
+        </Pressable>
+
         <View style={estilos.segmentos}>
           {SEGMENTOS.filter((s) => s.valor !== 'tudo').map((s) => (
             <Pressable key={s.valor} accessibilityRole="button" accessibilityLabel={`${s.nome}. ${s.resumo}`}
@@ -159,11 +168,6 @@ export default function Inicio() {
           <Icone nome="fretes" cor={cor.verde} t={20} />
           <View style={{ flex: 1 }}><Text style={estilos.atalhoTexto}>Calculadora de frete</Text><Text style={estilos.atalhoSub}>Quanto cobrar pela viagem</Text></View>
         </Pressable>}
-
-        <Pressable accessibilityRole="button" onPress={() => router.push('/guia')} style={({ pressed }) => [estilos.atalho, { marginTop: 12, marginHorizontal: 20 }, pressed && { opacity: 0.85 }]}>
-          <Icone nome="servicos" cor={cor.verde} t={20} />
-          <View style={{ flex: 1 }}><Text style={estilos.atalhoTexto}>Guia da região</Text><Text style={estilos.atalhoSub}>Oficinas, drones, aviação, guincho e mais</Text></View>
-        </Pressable>
 
         {rotaDestaque && (<>
           <View style={estilos.secaoLinha}>
@@ -213,6 +217,11 @@ const estilos = StyleSheet.create({
   conviteTitulo: { fontFamily: fonte.forte, fontSize: 14, color: cor.ouroEscuro },
   conviteSub: { fontFamily: fonte.normal, fontSize: 12, lineHeight: 17, color: cor.ouroEscuro, marginTop: 2 },
   conviteSeta: { fontFamily: fonte.forte, fontSize: 24, color: cor.ouroEscuro },
+  guiaGrande: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16, marginHorizontal: 20, padding: 20, borderRadius: 22, backgroundColor: cor.dourado, ...sombra.forte },
+  guiaIcone: { width: 60, height: 60, borderRadius: 18, backgroundColor: cor.ouro, alignItems: 'center', justifyContent: 'center' },
+  guiaTitulo: { fontFamily: fonte.titulo, fontSize: 24, color: '#FFFFFF', letterSpacing: -0.3 },
+  guiaSub: { fontFamily: fonte.normal, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.88)', marginTop: 4 },
+  guiaChamada: { fontFamily: fonte.forte, fontSize: 14, color: cor.ouro, marginTop: 10 },
   segmentos: { flexDirection: 'row', gap: 12, marginTop: 18, paddingHorizontal: 20 },
   segmento: { flex: 1, minHeight: 138, padding: 16, backgroundColor: cor.folha, borderRadius: raio.cartao, borderWidth: 1, borderColor: cor.borda, ...sombra.suave },
   segmentoIcone: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
