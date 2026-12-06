@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../servicos/api';
 import { obterToken } from '../servicos/sessao';
+import { useEscala } from '../servicos/letras';
 import { useAjudante, irParaPasso, fecharAjudante, terminarAjudante, montarPassos, TELAS_DO_AJUDANTE } from '../servicos/ajudante';
 import { cor, fonte, raio, sombra } from '../tema';
 
@@ -14,6 +15,7 @@ export default function Ajudante() {
   const caminho = usePathname();
   const insets = useSafeAreaInsets();
   const a = useAjudante();
+  const escala = useEscala();
   const [logado, setLogado] = useState(false);
   const [passos, setPassos] = useState(null);
 
@@ -53,7 +55,8 @@ export default function Ajudante() {
   const fora = caminho !== passo.onde;
   return (
     <View pointerEvents="box-none" style={[estilos.area, { bottom: baixo + insets.bottom }]}>
-      <View style={estilos.balao} accessibilityRole="alert">
+      {/* Janelinha no canto direito. No navegador desfaz o zoom da página para ficar pequena de verdade. */}
+      <View style={[estilos.balao, Platform.OS === 'web' ? { zoom: 1 / escala } : null]} accessibilityRole="alert">
         <Text style={estilos.contador}>Passo {a.passo + 1} de {passos.length}</Text>
         <Text style={estilos.texto}>{fora ? 'Vamos continuar de onde paramos?' : passo.texto}</Text>
         <Pressable accessibilityRole="button" onPress={fora ? () => router.push(passo.onde) : avancar} style={estilos.principal}>
@@ -69,14 +72,14 @@ export default function Ajudante() {
 }
 
 const estilos = StyleSheet.create({
-  area: { position: 'absolute', left: 12, right: 12, alignItems: 'center', zIndex: 50 },
-  balao: { width: '100%', maxWidth: 520, gap: 8, padding: 12, borderRadius: raio.cartao, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: cor.dourado, ...sombra.forte },
-  contador: { fontFamily: fonte.forte, fontSize: 12, color: cor.dourado },
-  texto: { fontFamily: fonte.media, fontSize: 15, lineHeight: 20, color: cor.texto },
-  principal: { minHeight: 42, borderRadius: 14, backgroundColor: cor.dourado, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  principalTexto: { fontFamily: fonte.forte, fontSize: 15, color: '#FFFFFF' },
+  area: { position: 'absolute', right: 10, alignItems: 'flex-end', zIndex: 50 },
+  balao: { width: 236, gap: 6, padding: 10, borderRadius: raio.cartao, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: cor.dourado, ...sombra.forte },
+  contador: { fontFamily: fonte.forte, fontSize: 11, color: cor.dourado },
+  texto: { fontFamily: fonte.media, fontSize: 14, lineHeight: 19, color: cor.texto },
+  principal: { minHeight: 38, borderRadius: 14, backgroundColor: cor.dourado, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  principalTexto: { fontFamily: fonte.forte, fontSize: 14, color: '#FFFFFF' },
   linha: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
-  link: { fontFamily: fonte.forte, fontSize: 13, color: cor.textoSuave, textDecorationLine: 'underline' },
+  link: { fontFamily: fonte.forte, fontSize: 12, color: cor.textoSuave, textDecorationLine: 'underline' },
   interrogacao: { position: 'absolute', right: 14, width: 52, height: 52, borderRadius: 26, backgroundColor: cor.dourado, alignItems: 'center', justifyContent: 'center', zIndex: 50, ...sombra.forte },
   interrogacaoTexto: { fontFamily: fonte.titulo, fontSize: 26, color: '#FFFFFF' },
 });
