@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { Botao, Mensagem } from './ui';
 import { api } from '../servicos/api';
 import { obterToken } from '../servicos/sessao';
+import { definirPerfilAtual } from '../servicos/perfilAtual';
 import { cor, fonte, raio } from '../tema';
 
 // Cada pessoa escolhe no cadastro o que faz: oferece serviço/transporte, precisa de serviço/frete, ou os dois.
@@ -20,14 +21,20 @@ export function usePerfil() {
     if (!(await obterToken())) { setP({ carregado: true, oferece: true, precisa: true }); return; }
     try {
       const r = await api('/me');
-      setP({ carregado: true, oferece: Boolean(r?.usuario?.fornecedor), precisa: Boolean(r?.usuario?.contratante) });
+      const novo = { oferece: Boolean(r?.usuario?.fornecedor), precisa: Boolean(r?.usuario?.contratante) };
+      definirPerfilAtual(novo);
+      setP({ carregado: true, ...novo });
     } catch { setP({ carregado: true, oferece: true, precisa: true }); }
   }, []);
   useFocusEffect(useCallback(() => { carregar(); }, [carregar]));
   return { ...p, recarregar: carregar };
 }
 
-export async function trocarPerfil(perfil) { return api('/me/papel', { metodo: 'POST', corpo: { perfil } }); }
+export async function trocarPerfil(perfil) {
+  const r = await api('/me/papel', { metodo: 'POST', corpo: { perfil } });
+  definirPerfilAtual({ oferece: Boolean(r.fornecedor), precisa: Boolean(r.contratante) });
+  return r;
+}
 
 /** Mostra o conteúdo só para quem tem o perfil; os outros veem o aviso. */
 export default function ExigePerfil({ lado, perfil, children }) {
