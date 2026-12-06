@@ -11,6 +11,22 @@ function Detalhe({ id, aoFechar, aoMudar }) {
   const carregar = () => { setErro(null); api(`/usuarios/${id}`).then(setU).catch((e) => setErro(e.message)); };
   useEffect(carregar, [id]);
 
+  const [proAte, setProAte] = useState('');
+  async function definirPro(ate) {
+    const pergunta = ate ? `Liberar o Plano Pró para ${u.nome} até ${diaBR(ate)}?` : `Tirar o Plano Pró de ${u.nome}?`;
+    if (!window.confirm(pergunta)) return;
+    setSalvando(true);
+    try { await api(`/usuarios/${id}/pro`, { metodo: 'POST', corpo: { ate } }); carregar(); aoMudar(); } catch (e) { setErro(e.message); } finally { setSalvando(false); }
+  }
+
+  const [basicoAte, setBasicoAte] = useState('');
+  async function definirBasico(ate) {
+    const pergunta = ate ? `Dar o Plano Básico de cortesia para ${u.nome} até ${diaBR(ate)}?` : `Tirar o Básico de cortesia de ${u.nome}?`;
+    if (!window.confirm(pergunta)) return;
+    setSalvando(true);
+    try { await api(`/usuarios/${id}/basico`, { metodo: 'POST', corpo: { ate } }); carregar(); aoMudar(); } catch (e) { setErro(e.message); } finally { setSalvando(false); }
+  }
+
   async function mudar(acao) {
     const pergunta = acao === 'suspender'
       ? `Suspender a conta de ${u.nome}? A pessoa sai do app e todos os anúncios dela saem do ar.`
@@ -38,6 +54,20 @@ function Detalhe({ id, aoFechar, aoMudar }) {
             <dt>Pedidos</dt><dd>Pediu {u.pedidos.pediu}, recebeu {u.pedidos.recebeu}</dd>
             <dt>Nota</dt><dd>{u.nota == null ? 'Sem avaliações' : `${String(u.nota).replace('.', ',')} de 5 (${u.avaliacoes})`}</dd>
           </dl>
+          <h3>Plano Básico (cortesia)</h3>
+          <p className="explica">{u.basicoAte ? `Cortesia até ${diaBR(u.basicoAte)}.` : 'Sem cortesia.'} A pessoa usa as vantagens do Básico de graça até a data. Não mexe em assinatura paga.</p>
+          <div className="acoes">
+            <input type="date" aria-label="Básico até" value={basicoAte} onChange={(e) => setBasicoAte(e.target.value)} />
+            <button type="button" className="botao principal" disabled={salvando || !basicoAte} onClick={() => definirBasico(basicoAte)}>Dar Básico</button>
+            {u.basicoAte && <button type="button" className="botao leve" disabled={salvando} onClick={() => definirBasico(null)}>Tirar Básico</button>}
+          </div>
+          <h3>Plano Pró</h3>
+          <p className="explica">{u.proAte ? `Liberado até ${diaBR(u.proAte)}.` : 'Não está no Pró.'} A equipe pode liberar o Pró de cortesia; quem compra pela loja já recebe sozinho.</p>
+          <div className="acoes">
+            <input type="date" aria-label="Pró até" value={proAte} onChange={(e) => setProAte(e.target.value)} />
+            <button type="button" className="botao principal" disabled={salvando || !proAte} onClick={() => definirPro(proAte)}>Liberar Pró</button>
+            {u.proAte && <button type="button" className="botao leve" disabled={salvando} onClick={() => definirPro(null)}>Tirar Pró</button>}
+          </div>
           <div className="acoes">
             {u.suspenso
               ? <button type="button" className="botao principal" disabled={salvando} onClick={() => mudar('reativar')}>Reativar conta</button>

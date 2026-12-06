@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { api, dataHoraBR } from '../api.js';
 import { Cabecalho, Estado, useLista } from './comum.jsx';
 
-const PRAZO_H = 24;
+export const PRAZO_H = 24;
 
 /** Tempo que falta para responder (o app promete análise em até 24 horas da primeira denúncia). */
-function prazo(primeira, agora) {
+export function prazo(primeira, agora) {
   const passou = (agora - new Date(primeira).getTime()) / 3600000;
   const resta = PRAZO_H - passou;
   const fracao = Math.min(1, Math.max(0, passou / PRAZO_H));

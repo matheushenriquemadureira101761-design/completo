@@ -1,0 +1,10 @@
+# O que NÃO entra na imagem do servidor. Os "**/" valem em qualquer pasta (senão backend/.env, com as senhas, entraria na imagem).
+**/node_modules
+**/.env
+**/.env.*
+**/uploads
+**/*.log
+.git
+.github
+app
+**/dist

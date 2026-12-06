@@ -13,7 +13,7 @@ function IconeTroca() {
   </Svg>;
 }
 
-function CampoCidade({ rotulo, cidade, aoDefinir, texto, aoDigitar }) {
+export function CampoCidade({ rotulo, cidade, aoDefinir, texto, aoDigitar }) {
   const sugestoes = useMemo(() => (cidade ? [] : buscarCidades(texto, 5)), [texto, cidade]);
   return (
     <View style={{ gap: 6 }}>

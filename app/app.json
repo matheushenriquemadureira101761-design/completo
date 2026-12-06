@@ -5,10 +5,13 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icone.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
+    "runtimeVersion": { "policy": "fingerprint" },
+    "updates": { "checkAutomatically": "ON_LOAD", "fallbackToCacheTimeout": 0 },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "br.com.agrovinc.app"
+      "bundleIdentifier": "br.com.agrovinc.app",
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
     },
     "android": {
       "package": "br.com.agrovinc.app",
@@ -21,6 +24,12 @@
       "expo-router",
       "expo-secure-store",
       "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "A AGROVINC usa a sua localização para mostrar o trajeto da carga a quem contratou, somente durante o transporte que você iniciar."
+        }
+      ],
       [
         "expo-notifications",
         {
@@ -35,6 +44,19 @@
           "imageWidth": 180,
           "resizeMode": "contain",
           "backgroundColor": "#0B1406"
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "A AGROVINC usa o microfone só quando você grava uma mensagem de voz no chat."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "A AGROVINC acessa suas fotos só para você escolher imagens de anúncios, veículos, documentos e conversas.",
+          "cameraPermission": "A AGROVINC usa a câmera só quando você tira uma foto para anúncio, veículo, documento ou conversa."
         }
       ]
     ],

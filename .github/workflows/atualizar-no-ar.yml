@@ -1,0 +1,35 @@
+# Publica uma atualização "no ar" (OTA) para quem já tem o app instalado. Veja ATUALIZACAO-NO-AR.md.
+# É MANUAL de propósito: você clica em "Run workflow" no GitHub (aba Actions) e escreve o que mudou.
+# Antes de usar, crie o segredo EXPO_TOKEN em GitHub → Settings → Secrets and variables → Actions
+# (o token é criado em expo.dev → Account settings → Access tokens).
+name: Atualizar o app no ar
+on:
+  workflow_dispatch:
+    inputs:
+      mensagem:
+        description: 'O que mudou (aparece no histórico das atualizações)'
+        required: true
+      canal:
+        description: 'Para quem publicar: production (todo mundo), preview (só testadores)'
+        required: true
+        default: production
+        type: choice
+        options: [production, preview]
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci --legacy-peer-deps
+        working-directory: app
+      # Se os testes do app falharem, nada é publicado.
+      - run: node --test test
+        working-directory: app
+      - run: npx eas-cli@latest update --channel "$CANAL" --environment "$CANAL" --message "$MENSAGEM" --non-interactive
+        working-directory: app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          CANAL: ${{ inputs.canal }}
+          MENSAGEM: ${{ inputs.mensagem }}  # passa por variável (e não direto no comando) para um texto esquisito não virar comando

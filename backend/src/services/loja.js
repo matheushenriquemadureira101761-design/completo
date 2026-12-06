@@ -11,7 +11,9 @@ import { registrarPagamento } from './assinaturas.js';
 import { cancelarCobrancaAutomatica } from './pagamento/index.js';
 
 const env = (k) => process.env[k] || '';
-const PRODUTO = () => env('LOJA_PRODUTO_ID') || 'agrovinc_assinatura_mensal';
+const PRODUTO = () => env('LOJA_PRODUTO_ID') || 'agrovinc_assinatura_mensal'; // Plano Básico
+const PRODUTO_PRO = () => env('LOJA_PRODUTO_PRO_ID') || 'agrovinc_pro_mensal'; // Plano Pró
+const planoDoProduto = (id) => (id === PRODUTO_PRO() ? 'pro' : id === PRODUTO() ? 'basico' : null);
 const PACOTE = () => env('GOOGLE_PLAY_PACOTE') || 'br.com.agrovinc.app';
 const BUNDLE = () => env('APPLE_BUNDLE_ID') || 'br.com.agrovinc.app';
 const b64url = (x) => Buffer.from(x).toString('base64url');
@@ -63,12 +65,12 @@ export async function consultarGoogle(tokenCompra) {
   if (r.status === 404 || r.status === 410) return null;
   const d = await r.json().catch(() => ({}));
   if (!r.ok) { console.error(`[Google Play] consulta recusada: ${r.status} ${JSON.stringify(d).slice(0, 300)}`); if (r.status === 400) return null; throw lojaFora(); }
-  const item = (d.lineItems ?? []).find((l) => l.productId === PRODUTO());
+  const item = (d.lineItems ?? []).find((l) => planoDoProduto(l.productId));
   const expira = item?.expiryTime ? new Date(item.expiryTime) : null;
   const estadoOk = ['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED'].includes(d.subscriptionState);
   return {
     valida: Boolean(item && expira && estadoOk && expira > new Date()),
-    expira, estado: d.subscriptionState, idTransacao: d.latestOrderId ?? null, idOriginal: tokenCompra, anterior: d.linkedPurchaseToken ?? null,
+    expira, produto: planoDoProduto(item?.productId), estado: d.subscriptionState, idTransacao: d.latestOrderId ?? null, idOriginal: tokenCompra, anterior: d.linkedPurchaseToken ?? null,
   };
 }
 
@@ -109,8 +111,8 @@ export async function consultarApple(transactionId) {
     if (!t) return null;
     const expira = t.expiresDate ? new Date(Number(t.expiresDate)) : null;
     return {
-      valida: t.productId === PRODUTO() && t.bundleId === BUNDLE() && !t.revocationDate && Boolean(expira) && expira > new Date(),
-      expira, revogada: Boolean(t.revocationDate), idTransacao: String(t.transactionId), idOriginal: String(t.originalTransactionId),
+      valida: Boolean(planoDoProduto(t.productId)) && t.bundleId === BUNDLE() && !t.revocationDate && Boolean(expira) && expira > new Date(),
+      expira, produto: planoDoProduto(t.productId), revogada: Boolean(t.revocationDate), idTransacao: String(t.transactionId), idOriginal: String(t.originalTransactionId),
     };
   }
   return null;
@@ -119,17 +121,17 @@ export async function consultarApple(transactionId) {
 // ---------------- Confirmação e registro ----------------
 /** Confere a compra feita no app. Devolve { idExterno, idOriginal, expira }. */
 export async function confirmarCompra({ plataforma, tokenCompra }) {
-  if (config.modoTeste && String(tokenCompra).startsWith('teste_')) return { idExterno: `${plataforma}:${tokenCompra}`, idOriginal: `${plataforma}:${tokenCompra}`, expira: null };
+  if (config.modoTeste && String(tokenCompra).startsWith('teste_')) return { idExterno: `${plataforma}:${tokenCompra}`, idOriginal: `${plataforma}:${tokenCompra}`, expira: null, produto: String(tokenCompra).startsWith('teste_pro') ? 'pro' : 'basico' };
   if (plataforma === 'android') {
     if (!googleConfigurado()) throw new ErroApp(501, 'A confirmação de compras do Google Play ainda não foi configurada no servidor.', 'loja_nao_configurada');
     const g = await consultarGoogle(tokenCompra);
     if (!g?.valida || !g.idTransacao) throw naoConfirmada();
-    return { idExterno: `google:${g.idTransacao}`, idOriginal: g.idOriginal, expira: g.expira, anterior: g.anterior };
+    return { idExterno: `google:${g.idTransacao}`, idOriginal: g.idOriginal, expira: g.expira, anterior: g.anterior, produto: g.produto };
   }
   if (!appleConfigurado()) throw new ErroApp(501, 'A confirmação de compras da App Store ainda não foi configurada no servidor.', 'loja_nao_configurada');
   const a = await consultarApple(tokenCompra);
   if (!a?.valida) throw naoConfirmada();
-  return { idExterno: `apple:${a.idTransacao}`, idOriginal: a.idOriginal, expira: a.expira };
+  return { idExterno: `apple:${a.idTransacao}`, idOriginal: a.idOriginal, expira: a.expira, produto: a.produto };
 }
 
 /** Liga a compra à conta, para de cobrar no cartão do site (se houver) e libera o acesso até a data da loja. */
@@ -140,7 +142,17 @@ export async function registrarCompra(usuario, plataforma, c) {
   await consulta(
     `INSERT INTO compras_loja (id_original, plataforma, usuario_id, produto, vence_em) VALUES ($1, $2, $3, $4, $5)
      ON CONFLICT (id_original) DO UPDATE SET vence_em = COALESCE($5, compras_loja.vence_em), status = 'ativa', atualizado_em = NOW()`,
-    [c.idOriginal, plataforma, usuario.id, PRODUTO(), venceEm ?? null]);
+    [c.idOriginal, plataforma, usuario.id, c.produto === 'pro' ? PRODUTO_PRO() : PRODUTO(), venceEm ?? null]);
+  if (c.produto === 'pro') {
+    // Plano Pró pela loja: libera o Pró até o fim do período pago. Não mexe na assinatura do Básico.
+    const ate = venceEm ?? somarDias(agoraLocal(usuario.fuso).data, 30);
+    await consulta('UPDATE usuarios SET pro_ate = $2 WHERE id = $1', [usuario.id, ate]);
+    // Registra o pagamento (histórico e receita do painel), uma vez por cobrança da loja.
+    await consulta(`INSERT INTO pagamentos (usuario_id, origem, metodo, valor_centavos, id_externo, vence_em)
+      SELECT $1, $2, 'loja', $3, $4, $5 WHERE NOT EXISTS (SELECT 1 FROM pagamentos WHERE id_externo = $4)`,
+      [usuario.id, plataforma === 'ios' ? 'loja_apple' : 'loja_google', config.assinatura.valorProCentavos, c.idExterno, ate]);
+    return { repetido: false, vencimento: ate, plano: 'pro' };
+  }
   await cancelarCobrancaAutomatica(usuario.id).catch((e) => console.error(`[Loja] não cancelou o cartão do site do usuário ${usuario.id}: ${e.message}`));
   const r = await registrarPagamento({ usuarioId: usuario.id, origem: plataforma === 'ios' ? 'loja_apple' : 'loja_google', metodo: 'loja', idExterno: c.idExterno, venceEmLoja: venceEm });
   await consulta('UPDATE assinaturas SET id_externo = $2 WHERE usuario_id = $1', [usuario.id, c.idOriginal]);
@@ -160,8 +172,9 @@ async function marcarCancelada(usuarioId, origem, cancelada) {
 }
 
 /** Reembolso ou revogação: o acesso pausa já. */
-async function cortarAcesso(usuario, origem) {
+async function cortarAcesso(usuario, origem, produto) {
   const hoje = agoraLocal(usuario.fuso).data;
+  if (produto === 'pro') { await consulta('UPDATE usuarios SET pro_ate = $2 WHERE id = $1', [usuario.id, somarDias(hoje, -1)]); return; }
   await consulta(`UPDATE assinaturas SET vencimento = $3, cancelada_em = NOW(), atualizado_em = NOW() WHERE usuario_id = $1 AND origem = $2`,
     [usuario.id, origem, somarDias(hoje, -DIAS_DE_TOLERANCIA)]);
 }
@@ -180,11 +193,11 @@ export async function notificacaoGoogle(corpo) {
   const tipo = Number(sn.notificationType);
   // 1 recuperada, 2 renovada, 4 comprada, 7 reiniciada: registra o novo período
   if ([1, 2, 4, 7].includes(tipo) && g.valida && g.idTransacao) {
-    await registrarCompra(u, 'android', { idExterno: `google:${g.idTransacao}`, idOriginal: sn.purchaseToken, expira: g.expira });
+    await registrarCompra(u, 'android', { idExterno: `google:${g.idTransacao}`, idOriginal: sn.purchaseToken, expira: g.expira, produto: g.produto });
     return { ok: true, acao: 'renovou' };
   }
-  if (tipo === 3) { await marcarCancelada(u.id, 'loja_google', true); return { ok: true, acao: 'cancelou' }; }
-  if (tipo === 12) { await cortarAcesso(u, 'loja_google'); return { ok: true, acao: 'revogou' }; }
+  if (tipo === 3) { if (g.produto !== 'pro') await marcarCancelada(u.id, 'loja_google', true); return { ok: true, acao: 'cancelou' }; }
+  if (tipo === 12) { await cortarAcesso(u, 'loja_google', g.produto); return { ok: true, acao: 'revogou' }; }
   return { ok: true, acao: 'nenhuma', tipo };
 }
 
@@ -201,13 +214,13 @@ export async function notificacaoApple(corpo) {
   if (!u) return { ignorado: 'compra_ainda_nao_ligada' };
   const tipo = n.notificationType;
   if (['SUBSCRIBED', 'DID_RENEW'].includes(tipo) && a.valida) {
-    await registrarCompra(u, 'ios', { idExterno: `apple:${a.idTransacao}`, idOriginal: a.idOriginal, expira: a.expira });
+    await registrarCompra(u, 'ios', { idExterno: `apple:${a.idTransacao}`, idOriginal: a.idOriginal, expira: a.expira, produto: a.produto });
     return { ok: true, acao: 'renovou' };
   }
   if (tipo === 'DID_CHANGE_RENEWAL_STATUS') {
-    await marcarCancelada(u.id, 'loja_apple', n.subtype === 'AUTO_RENEW_DISABLED');
+    if (a.produto !== 'pro') await marcarCancelada(u.id, 'loja_apple', n.subtype === 'AUTO_RENEW_DISABLED');
     return { ok: true, acao: n.subtype === 'AUTO_RENEW_DISABLED' ? 'cancelou' : 'reativou' };
   }
-  if (['REFUND', 'REVOKE'].includes(tipo) || a.revogada) { await cortarAcesso(u, 'loja_apple'); return { ok: true, acao: 'revogou' }; }
+  if (['REFUND', 'REVOKE'].includes(tipo) || a.revogada) { await cortarAcesso(u, 'loja_apple', a.produto); return { ok: true, acao: 'revogou' }; }
   return { ok: true, acao: 'nenhuma', tipo };
 }

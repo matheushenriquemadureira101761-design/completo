@@ -65,7 +65,7 @@ export default function ConfirmarCodigo() {
       limparRascunho();
       limparRecuperacao();
       registrarNotificacoes();
-      router.replace(r.novo && !ehRecuperacao ? '/cadastro-feito' : '/');
+      router.replace(ehRecuperacao ? '/trocar-senha' : r.novo ? '/cadastro-feito' : '/');
     } catch (e) {
       setErro(e.message);
       setPedirNovo(['codigo_vencido', 'muitas_tentativas', 'passe_invalido'].includes(e.dados?.codigo));

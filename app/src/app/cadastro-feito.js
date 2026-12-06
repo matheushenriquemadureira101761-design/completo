@@ -8,8 +8,12 @@ import { api } from '../servicos/api';
 import { cor, fonte } from '../tema';
 
 export default function CadastroFeito() {
-  const [ate, setAte] = useState('');
-  useEffect(() => { api('/me').then((me) => setAte(me.usuario.testeFimBR)).catch(() => {}); }, []);
+  const [me, setMe] = useState(null);
+  useEffect(() => { api('/me').then(setMe).catch(() => {}); }, []);
+  const ate = me?.usuario?.testeFimBR ?? '';
+  const noTeste = !me || me.situacao?.estado === 'teste'; // a equipe pode ter desligado o teste (painel > Planos e regras)
+  const dias = me?.regras?.testeDias ?? 7;
+  const tituloDoTeste = !me || me.plano === 'basico' ? `${dias} dias do plano Básico de graça` : `${dias} dias de teste`;
   return (
     <Tela>
       <View style={{ alignItems: 'center', gap: 14 }}>
@@ -18,13 +22,13 @@ export default function CadastroFeito() {
         </View>
         <Titulo>Cadastro feito!</Titulo>
       </View>
-      <View style={{ alignItems: 'center', gap: 4, padding: 16, borderRadius: 16, borderWidth: 2, borderColor: cor.dourado, backgroundColor: cor.campo }}>
-        <Text style={{ fontFamily: fonte.forte, fontSize: 13, color: cor.dourado }}>Teste grátis de 7 dias</Text>
+      {noTeste && <View style={{ alignItems: 'center', gap: 4, padding: 16, borderRadius: 16, borderWidth: 2, borderColor: cor.dourado, backgroundColor: cor.campo }}>
+        <Text style={{ fontFamily: fonte.forte, fontSize: 13, color: cor.dourado }}>{tituloDoTeste}</Text>
         <Text style={{ fontFamily: fonte.titulo, fontSize: 22, color: cor.texto }}>{ate ? `Vale até ${ate}` : ' '}</Text>
         <Text style={{ fontFamily: fonte.normal, fontSize: 13, color: cor.textoApagado }}>Sem cartão e sem cobrança automática.</Text>
-      </View>
-      <Texto centro>Use à vontade: procure máquinas, fretes e serviços, fale com fornecedores e anuncie o que você oferece.</Texto>
-      <Nota>Vamos te avisar antes do teste acabar.</Nota>
+      </View>}
+      <Texto centro>Use à vontade: procure máquinas, fretes e serviços, fale com quem oferece e anuncie o que você oferece.</Texto>
+      <Nota>{noTeste ? 'Depois do teste você continua no plano Gratuito, sem perder nada. Vamos te avisar antes de acabar.' : 'Você está no plano Gratuito, que é para sempre. Quando quiser mais, é só conhecer o Plano Básico.'}</Nota>
       <Botao titulo="Começar a usar" aoTocar={() => router.replace('/inicio')} />
     </Tela>
   );

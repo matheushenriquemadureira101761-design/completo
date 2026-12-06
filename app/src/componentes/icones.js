@@ -22,6 +22,7 @@ export function Icone({ nome, cor = '#9DB6A4', t = 20, sw = 2 }) {
     case 'rota': return <Svg {...p}><Circle cx="6" cy="19" r="2" /><Circle cx="18" cy="5" r="2" /><Path d="M8 19h7a3 3 0 000-6H9a3 3 0 010-6h7" /></Svg>;
     case 'camera': return <Svg {...p}><Path d="M3 8a2 2 0 012-2h2l2-2h6l2 2h2a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z" /><Circle cx="12" cy="13" r="4" /></Svg>;
     case 'galeria': return <Svg {...p}><Rect x="3" y="4" width="18" height="16" rx="2" /><Circle cx="9" cy="10" r="2" /><Path d="M21 16l-5-5-8 8" /></Svg>;
+    case 'sino': return <Svg {...p}><Path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7zM10 20a2 2 0 004 0" /></Svg>;
     case 'x': return <Svg {...p}><Path d="M6 6l12 12M18 6L6 18" /></Svg>;
     case 'check': return <Svg {...p}><Path d="M20 6L9 17l-5-5" /></Svg>;
     default: return null;

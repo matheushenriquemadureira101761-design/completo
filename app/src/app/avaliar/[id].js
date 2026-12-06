@@ -10,7 +10,7 @@ import { cor, fonte } from '../../tema';
 const SIGNIFICADO = ['', 'Muito ruim', 'Ruim', 'Regular', 'Bom', 'Excelente'];
 
 export default function Avaliar() {
-  const { id, titulo, nome } = useLocalSearchParams();
+  const { id, titulo, nome, operacao } = useLocalSearchParams();
   const [nota, setNota] = useState(0);
   const [comentario, setComentario] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -21,7 +21,7 @@ export default function Avaliar() {
     setErro(null);
     setEnviando(true);
     try {
-      await api(`/orcamentos/${id}/avaliacao`, { metodo: 'POST', corpo: { nota, comentario: comentario.trim() } });
+      await api(operacao === '1' ? `/operacoes/${id}/avaliacao` : `/orcamentos/${id}/avaliacao`, { metodo: 'POST', corpo: { nota, comentario: comentario.trim() } });
       setFeito(true);
     } catch (e) {
       if (!(await tratarErroDeAcesso(e))) setErro(e.message);
@@ -31,14 +31,14 @@ export default function Avaliar() {
   if (feito) {
     return (
       <Tela compacto titulo="Obrigado!" subtitulo={null}>
-        <Texto centro>Sua avaliação ajuda outros produtores a escolher bem.</Texto>
-        <Botao titulo="Voltar aos pedidos" aoTocar={() => router.back()} />
+        <Texto centro>Sua avaliação ajuda outras pessoas a negociar com confiança.</Texto>
+        <Botao titulo="Voltar" aoTocar={() => router.back()} />
       </Tela>
     );
   }
 
   return (
-    <Tela compacto titulo="Avaliar o fornecedor" subtitulo={nome ? `${nome} · ${titulo ?? ''}` : null}>
+    <Tela compacto titulo="Avaliar" subtitulo={nome ? `${nome} · ${titulo ?? ''}` : null}>
       <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
       <Text style={{ fontFamily: fonte.forte, fontSize: 17, color: cor.texto, textAlign: 'center' }}>Como foi o serviço?</Text>
       <View style={estilos.estrelas} accessibilityRole="radiogroup" accessibilityLabel="Nota de 1 a 5 estrelas">

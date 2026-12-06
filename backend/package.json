@@ -8,7 +8,9 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "migrar": "node src/migrar.js",
-    "test": "node --test --test-concurrency=1 \"test/**/*.test.js\""
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
+    "legal": "node scripts/copiar-termos.mjs",
+    "textos": "node scripts/extrair-textos.mjs"
   },
   "engines": {
     "node": ">=20"

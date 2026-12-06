@@ -39,7 +39,7 @@ export default function RecuperarSenha() {
 
   return (
     <Tela compacto titulo="Esqueci minha senha" subtitulo={null}>
-      <Texto>Vamos enviar um código para você entrar sem a senha. Depois, lá dentro do app, você troca sua senha quando quiser.</Texto>
+      <Texto>Vamos enviar um código para você entrar sem a senha. Assim que você entrar, o app pede para você escolher uma nova senha.</Texto>
 
       <Campo rotulo="Celular (WhatsApp)" placeholder="(66) 99999-9999" keyboardType="phone-pad" autoComplete="tel"
         value={formatarCelular(celular)} onChangeText={(t) => setCelular(normalizarCelular(t).slice(0, 13))}

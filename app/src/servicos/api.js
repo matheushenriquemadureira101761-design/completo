@@ -1,12 +1,15 @@
 // Comunicação com o servidor. Para testar no celular, defina EXPO_PUBLIC_API_URL com o IP do computador
 // (ex.: EXPO_PUBLIC_API_URL=http://192.168.0.10:3333 no arquivo .env do app).
-import { obterToken } from './sessao';
+import { obterToken, lerCidadeVisitante } from './sessao';
+import { guardar, lembrar, definirSemRede } from './offline';
 
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3333').replace(/\/$/, '');
+// No app publicado, se faltar a variável na hora de gerar a versão, usa o servidor de verdade (nunca "localhost", que deixaria o app sem funcionar).
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || (__DEV__ ? 'http://localhost:3333' : 'https://api.agrovinc.com.br')).replace(/\/$/, '');
 
-// MODO DEMO: liberado para testar o layout sem precisar de backend real.
-// Qualquer pessoa consegue cadastrar/entrar. Trocar para false quando o servidor estiver no ar.
-const MODO_DEMO = true;
+// MODO DEMO: liberado para testar o layout sem precisar de backend real (só em desenvolvimento).
+// Qualquer pessoa consegue cadastrar/entrar. Para usar o servidor de verdade no desenvolvimento, defina
+// EXPO_PUBLIC_MODO_DEMO=false no .env do app. Nos aplicativos publicados nas lojas, o modo demo NUNCA liga.
+const MODO_DEMO = __DEV__ && process.env.EXPO_PUBLIC_MODO_DEMO !== 'false';
 
 export class ErroApi extends Error {
   constructor(mensagem, status, dados) { super(mensagem); this.status = status; this.dados = dados; }
@@ -14,17 +17,18 @@ export class ErroApi extends Error {
 
 // Traduz mensagens técnicas comuns (em inglês) para algo que o usuário entenda.
 function traduzirErro(msg, status) {
-  if (!msg) return 'Algo deu errado. Tente de novo em alguns instantes.';
-  const t = String(msg).toLowerCase();
+  const t = String(msg ?? '').toLowerCase();
   if (t.includes('network request failed') || t.includes('failed to fetch') || t.includes('load failed')) return 'Sem conexão com o servidor. Verifique sua internet.';
   if (t.includes('timeout') || t.includes('aborted')) return 'A conexão demorou demais. Tente de novo.';
-  if (t.includes('unauthorized') || status === 401) return 'Sua sessão expirou. Entre de novo.';
-  if (t.includes('forbidden') || status === 403) return 'Você não tem permissão para isso.';
-  if (t.includes('not found') || status === 404) return 'O que você procurou não foi encontrado.';
-  if (t.includes('too many') || status === 429) return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
+  // O servidor da AGROVINC sempre responde em português, com uma mensagem pronta para a tela ("Número ou senha não conferem",
+  // "Seu acesso está pausado"...). Se ela veio, vale mais do que um texto genérico pelo número do erro.
+  if (msg && status !== 0) return msg;
+  if (status === 401 || t.includes('unauthorized')) return 'Sua sessão expirou. Entre de novo.';
+  if (status === 403 || t.includes('forbidden')) return 'Você não tem permissão para isso.';
+  if (status === 404 || t.includes('not found')) return 'O que você procurou não foi encontrado.';
+  if (status === 429 || t.includes('too many')) return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
   if (status >= 500) return 'Nosso servidor está com problemas. Tente de novo em alguns instantes.';
-  // Já é uma mensagem em português do próprio backend: usa como veio.
-  return msg;
+  return msg || 'Algo deu errado. Tente de novo em alguns instantes.';
 }
 
 // Simula respostas do servidor no próprio navegador (só para teste de layout).
@@ -33,11 +37,15 @@ function respostaDemo(caminho, corpo) {
   if (caminho === '/auth/verificar') return { passe: 'demo-passe' };
   if (caminho === '/auth/concluir') return { token: 'demo-token', novo: true };
   if (caminho === '/auth/senha') return { token: 'demo-token' };
-  if (caminho === '/auth/dica') return { dica: null };
   if (caminho === '/auth/sair') return { ok: true };
   if (caminho === '/me/senha') return { ok: true };
-  if (caminho === '/me') return { usuario: { nome: 'Visitante', whatsapp: '5566999999999', cidade: 'Nova Xavantina', uf: 'MT', temSenha: false }, situacao: { estado: 'teste', diasRestantes: 7 } };
-  if (caminho.startsWith('/empresas/')) return { empresa: null };
+  if (caminho === '/me') return { usuario: { nome: 'Visitante', whatsapp: '5566999999999', cidade: 'Nova Xavantina', uf: 'MT', temSenha: false }, situacao: { estado: 'teste', diasRestantes: 7, valor: '44,90' }, plano: 'gratuito', planoNome: 'Gratuito', limites: { ofertasAtivas: 3, pedidosAtivos: 3 }, calculadoraFrete: true, uso: { ofertasAtivas: 0, pedidosAtivos: 0 } };
+  if (caminho.startsWith('/veiculos') || caminho.startsWith('/operacoes')) return { itens: [] };
+  if (caminho.startsWith('/me/verificacao')) return { verificado: false, ultima: null };
+  if (caminho.startsWith('/demandas')) return { itens: [] };
+  if (caminho.startsWith('/notificacoes')) return { naoLidas: 0, itens: [] };
+  if (caminho.startsWith('/favoritos')) return { itens: [] };
+  if (caminho === '/conversas' || caminho.startsWith('/estrada') || caminho.startsWith('/cargas')) return { itens: [] };
   if (caminho.startsWith('/anuncios')) return { itens: [], total: 0 };
   if (caminho.startsWith('/assinatura')) return { status: 'teste', diasRestantes: 7 };
   return { ok: true };
@@ -49,6 +57,11 @@ export async function api(caminho, { metodo = 'GET', corpo, autenticado = true }
     return respostaDemo(caminho, corpo);
   }
   const token = autenticado ? await obterToken() : null;
+  // Sem conta, só dá para LER anúncios, e o servidor precisa saber a cidade da pessoa.
+  if (!token && metodo === 'GET' && /^\/(anuncios(\/\d+)?|guia)(\?|$)/.test(caminho)) {
+    const c = await lerCidadeVisitante();
+    if (c) caminho += `${caminho.includes('?') ? '&' : '?'}cidade=${encodeURIComponent(c.nome)}&uf=${c.uf}`;
+  }
   const controle = new AbortController();
   const tempo = setTimeout(() => controle.abort(), 20000);
   let r;
@@ -60,11 +73,16 @@ export async function api(caminho, { metodo = 'GET', corpo, autenticado = true }
       signal: controle.signal,
     });
   } catch (err) {
+    // Sem rede: consultas devolvem a última resposta guardada (se houver); envios falham com aviso claro.
+    const antiga = metodo === 'GET' && !String(caminho).startsWith('/auth') ? lembrar(`${token ? 'u' : 'v'}:${caminho}`) : undefined;
+    definirSemRede(true);
+    if (antiga !== undefined) return antiga;
     throw new ErroApi(traduzirErro(err?.message, 0), 0);
   } finally {
     clearTimeout(tempo);
   }
   const dados = await r.json().catch(() => ({}));
   if (!r.ok) throw new ErroApi(traduzirErro(dados.erro, r.status), r.status, dados);
+  if (metodo === 'GET' && !caminho.startsWith('/auth') && !caminho.startsWith('/me/verificacao')) guardar(`${token ? 'u' : 'v'}:${caminho}`, dados);
   return dados;
 }

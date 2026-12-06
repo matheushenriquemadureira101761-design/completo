@@ -1,4 +1,12 @@
 // Funções puras (sem React), testadas em test/logica.test.mjs
+import { lerNumero } from './calculoFrete.js'; // com ".js" para o teste (Node) também achar o arquivo
+
+/** Valor digitado em reais → centavos inteiros. Aceita "8.500,00", "8500,50", "8500.50", "R$ 1.200". Vazio ou inválido → NaN. */
+export function reaisParaCentavos(texto) {
+  const n = lerNumero(texto);
+  return n == null || Number.isNaN(n) ? NaN : Math.round(n * 100);
+}
+
 /** 'AAAA-MM-DD' → 'DD/MM' */
 export const dataCurta = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : '');
 

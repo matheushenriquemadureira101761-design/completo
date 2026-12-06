@@ -118,7 +118,7 @@ export default function Entrada() {
 
       <Pressable onPress={() => setAceite(!aceite)} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }} accessibilityRole="checkbox" accessibilityState={{ checked: aceite }}>
         <View style={[estilos.caixa, aceite && { backgroundColor: cor.dourado, borderColor: cor.dourado }]}>
-          {aceite && <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#14361F" strokeWidth={3.5}><Path d="M20 6L9 17l-5-5" /></Svg>}
+          {aceite && <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth={3.5}><Path d="M20 6L9 17l-5-5" /></Svg>}
         </View>
         <Text style={{ flex: 1, fontFamily: fonte.normal, fontSize: 14, lineHeight: 21, color: cor.textoSuave }}>
           Li e aceito os <Text style={estilos.link} onPress={() => router.push('/termos')}>Termos de Uso</Text> e a <Text style={estilos.link} onPress={() => router.push('/termos')}>Política de Privacidade</Text>, incluindo o uso dos meus dados conforme a LGPD.

@@ -7,7 +7,6 @@ import { api } from '../servicos/api';
 export default function TrocarSenha() {
   const [senha, setSenha] = useState('');
   const [confirmar, setConfirmar] = useState('');
-  const [dica, setDica] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState(null);
   const [ok, setOk] = useState(false);
@@ -16,12 +15,15 @@ export default function TrocarSenha() {
   const erroConfirmar = confirmar && confirmar !== senha ? 'As senhas não são iguais.' : null;
   const podeSalvar = senha.length >= 6 && confirmar === senha && !erroSenha;
 
+  // Quem chegou aqui logo depois de recuperar a senha não tem tela para voltar.
+  const sair = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
   async function salvar() {
     setErro(null); setSalvando(true);
     try {
-      await api('/me/senha', { metodo: 'POST', corpo: { senha, dica: dica.trim() || undefined } });
+      await api('/me/senha', { metodo: 'POST', corpo: { senha } });
       setOk(true);
-      setTimeout(() => router.back(), 1500);
+      setTimeout(sair, 1500);
     } catch (e) { setErro(e.message); } finally { setSalvando(false); }
   }
 
@@ -35,13 +37,10 @@ export default function TrocarSenha() {
       <Campo rotulo="Confirmar nova senha" placeholder="Digite a senha de novo" secureTextEntry autoComplete="new-password"
         value={confirmar} onChangeText={setConfirmar} estado={erroConfirmar ? 'erro' : confirmar && !erroConfirmar ? 'ok' : null} erro={erroConfirmar} />
 
-      <Campo rotulo="Dica da senha (opcional)" placeholder="Ex.: 2020 e o resto" value={dica} onChangeText={setDica} />
-      <Texto suave style={{ fontSize: 13, lineHeight: 19, marginTop: -8 }}>Essa dica aparece pra você na tela de entrar. Escreva algo que só você entende.</Texto>
-
       {erro && <Mensagem>{erro}</Mensagem>}
       {ok && <Mensagem tipo="ok">Senha salva!</Mensagem>}
       <Botao titulo="Salvar nova senha" aoTocar={salvar} desligado={!podeSalvar} carregando={salvando} />
-      <Botao tipo="link" titulo="Cancelar" aoTocar={() => router.back()} />
+      <Botao tipo="link" titulo="Cancelar" aoTocar={sair} />
     </Tela>
   );
 }

@@ -1,9 +1,8 @@
-// Decide qual tela abrir conforme a situação da assinatura que o servidor devolve em GET /me.
+// Decide qual tela abrir conforme a situação que o servidor devolve em GET /me.
+// O plano Gratuito é para sempre: depois do teste ou de um vencimento a pessoa não é barrada, só volta ao Gratuito.
 export function telaDaSituacao(situacao) {
   switch (situacao?.estado) {
-    case 'teste_terminou': return '/teste-terminou';
-    case 'pausada': return '/acesso-pausado';
-    case 'teste': case 'ativa': case 'vence_hoje': case 'atrasada': return '/inicio';
+    case 'teste': case 'teste_terminou': case 'ativa': case 'vence_hoje': case 'atrasada': case 'pausada': return '/inicio';
     default: return '/entrada';
   }
 }

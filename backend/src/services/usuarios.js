@@ -1,14 +1,19 @@
+import { validarTextos } from './perfil.js';
 import { cancelarCobrancaAutomatica } from './pagamento/index.js';
 import { consulta, transacao } from '../db.js';
 import { config } from '../config.js';
-import { validarCelular, celularE164, validarEmail, cidadeExiste } from '../lib/validacao.js';
+import { validarCelular, celularE164, normalizarCelular, validarEmail, cidadeExiste, normalizarDocumento, validaCNPJ } from '../lib/validacao.js';
+import { temPalavraProibida } from '../lib/filtro.js';
+import { exigirSemContatoNoTexto } from '../lib/contato.js';
 import { fusoDaCidade, agoraLocal, fimDoTeste, somarDias, formatarDataBR } from '../lib/datas.js';
 import { embaralhar, conferir, resumo } from '../lib/seguranca.js';
 import { ErroApp } from '../lib/erros.js';
 import { usarPasse } from './codigos.js';
 import { criarSessao } from './sessoes.js';
+import { regras } from './regras.js';
 import { enviarMensagem } from './mensagens/index.js';
 import { primeiroNome } from './assinaturas.js';
+import { apagarFoto } from './armazenamento.js';
 
 export function numeroValido(whatsapp) {
   const erro = validarCelular(whatsapp);
@@ -38,6 +43,8 @@ export async function concluirEntrada({ passe, nome, cidade, uf, email, senha, a
       return { token, novo: false, usuarioId: existente.id };
     }
 
+    const r = await regras();
+    if (!r.cadastroAberto) throw new ErroApp(403, 'Os novos cadastros estão pausados por enquanto. Tente de novo mais tarde.', 'cadastro_fechado');
     if (!String(nome ?? '').trim() || String(nome).trim().length < 3) throw new ErroApp(400, 'Digite o seu nome completo.', 'nome');
     if (!uf || !cidade || !cidadeExiste(cidade, uf)) throw new ErroApp(400, 'Escolha a sua cidade na lista.', 'cidade');
     if (email && validarEmail(email)) throw new ErroApp(400, validarEmail(email), 'email');
@@ -48,7 +55,7 @@ export async function concluirEntrada({ passe, nome, cidade, uf, email, senha, a
     const hoje = agoraLocal(fuso).data;
     // Um teste grátis por número: se esse WhatsApp já usou, a conta nasce sem teste.
     const jaTestou = (await db.query('SELECT 1 FROM testes_usados WHERE whatsapp_hash = $1', [resumo(whatsapp)])).rowCount > 0;
-    const testeFim = jaTestou ? somarDias(hoje, -1) : fimDoTeste(hoje);
+    const testeFim = jaTestou || r.testeDias < 1 ? somarDias(hoje, -1) : fimDoTeste(hoje, r.testeDias);
 
     const { rows } = await db.query(
       `INSERT INTO usuarios (whatsapp, nome, email, contratante, fornecedor, cidade, uf, fuso, senha_hash, versao_termos, aceite_termos_em, teste_inicio, teste_fim)
@@ -69,13 +76,45 @@ export async function concluirEntrada({ passe, nome, cidade, uf, email, senha, a
   });
 }
 
-/** Entrar com senha (opcional), por exemplo num celular novo. */
+const MAX_ERROS_SENHA = 5;
+const BLOQUEIO_SENHA_MIN = 15;
+const TEXTO_SENHA_BLOQUEADA = 'Muitas tentativas com senha errada. Por segurança, espere uns minutos ou entre com o código.';
+
+/**
+ * Entrar com senha (opcional), por exemplo num celular novo.
+ * Depois de 5 erros seguidos a conta para de aceitar senha por 15 minutos (o código por WhatsApp/SMS/e-mail continua valendo).
+ * Vale por conta, não só por aparelho: sem isso, alguém tentaria senhas à vontade a partir de vários aparelhos.
+ */
 export async function entrarComSenha({ whatsapp, senha, plataforma }) {
   const numero = numeroValido(whatsapp);
   const u = (await consulta('SELECT * FROM usuarios WHERE whatsapp = $1', [numero])).rows[0];
-  if (!u || !u.senha_hash || !conferir(senha, u.senha_hash)) throw new ErroApp(401, 'Número ou senha não conferem. Você também pode entrar com o código.', 'senha_errada');
+  const generico = () => new ErroApp(401, 'Número ou senha não conferem. Você também pode entrar com o código.', 'senha_errada');
+  if (!u || !u.senha_hash) throw generico();
+  if (u.senha_bloqueada_ate && new Date(u.senha_bloqueada_ate) > new Date()) throw new ErroApp(429, TEXTO_SENHA_BLOQUEADA, 'senha_bloqueada');
+  if (!conferir(String(senha ?? ''), u.senha_hash)) {
+    // Conta o erro de forma atômica: duas tentativas ao mesmo tempo não escapam da contagem.
+    const r = (await consulta(
+      `UPDATE usuarios SET senha_erros = senha_erros + 1,
+              senha_bloqueada_ate = CASE WHEN senha_erros + 1 >= $2 THEN NOW() + ($3 || ' minutes')::interval ELSE senha_bloqueada_ate END
+       WHERE id = $1 RETURNING senha_erros`, [u.id, MAX_ERROS_SENHA, String(BLOQUEIO_SENHA_MIN)])).rows[0];
+    if (r.senha_erros >= MAX_ERROS_SENHA) {
+      await consulta('UPDATE usuarios SET senha_erros = 0 WHERE id = $1', [u.id]); // recomeça a contar quando o bloqueio acabar
+      throw new ErroApp(429, TEXTO_SENHA_BLOQUEADA, 'senha_bloqueada');
+    }
+    throw generico();
+  }
   if (u.suspenso_em) throw new ErroApp(403, 'Esta conta está suspensa por descumprir os Termos de Uso. Fale com o suporte.', 'conta_suspensa');
+  await consulta('UPDATE usuarios SET senha_erros = 0, senha_bloqueada_ate = NULL WHERE id = $1', [u.id]);
   return transacao(async (db) => ({ token: await criarSessao(db, u.id, plataforma) }));
+}
+
+/** Cria ou troca a senha de quem já entrou (por código). Não pede a senha antiga: quem esqueceu entra pelo código e escolhe outra. */
+export async function definirSenha(usuario, { senha } = {}) {
+  const s = String(senha ?? '');
+  if (s.length < 6) throw new ErroApp(400, 'A senha precisa ter pelo menos 6 caracteres.', 'senha');
+  if (s.length > 100) throw new ErroApp(400, 'A senha pode ter no máximo 100 caracteres.', 'senha');
+  await consulta('UPDATE usuarios SET senha_hash = $2, senha_erros = 0, senha_bloqueada_ate = NULL WHERE id = $1', [usuario.id, embaralhar(s)]);
+  return { ok: true, temSenha: true };
 }
 
 /** Exclusão de conta (exigência das lojas). Mantém só o resumo do número em testes_usados. */
@@ -86,13 +125,52 @@ export async function excluirConta(usuarioId) {
     console.error(`[Conta] não cancelou o cartão do usuário ${usuarioId}: ${e.message}`);
     throw new ErroApp(502, 'Não conseguimos cancelar a cobrança no seu cartão agora. Tente excluir a conta de novo em alguns minutos.', 'cancelamento_pendente');
   }
+  // As fotos (anúncios, veículos, perfil e logo) ficam fora do banco: anota os nomes ANTES de apagar a conta e apaga os arquivos depois.
+  const arquivos = (await consulta(
+    `SELECT f.arquivo FROM anuncio_fotos f JOIN anuncios a ON a.id = f.anuncio_id WHERE a.fornecedor_id = $1
+     UNION ALL SELECT f.arquivo FROM veiculo_fotos f JOIN veiculos v ON v.id = f.veiculo_id WHERE v.dono_id = $1
+     UNION ALL SELECT arquivo FROM perfil_fotos WHERE usuario_id = $1
+     UNION ALL SELECT logo FROM usuarios WHERE id = $1 AND logo IS NOT NULL`, [usuarioId])).rows.map((r) => r.arquivo);
   await consulta('DELETE FROM usuarios WHERE id = $1', [usuarioId]);
+  for (const a of arquivos) await apagarFoto(a).catch((e) => console.error(`[Conta] não apagou a foto ${a}: ${e.message}`));
+}
+
+/** O titular edita ocupação, CNPJ (opcional) e telefone de contato. O número do WhatsApp (que é o login) muda só com código de confirmação. */
+export async function atualizarPerfil(usuario, { profissao, cnpj, telefone, nomeEmpresa, sobre }) {
+  const campos = { ...validarTextos({ nomeEmpresa, sobre }) };
+  if (profissao !== undefined) {
+    const p = String(profissao ?? '').trim().replace(/\s+/g, ' ');
+    if (p.length > 40) throw new ErroApp(400, 'A ocupação pode ter no máximo 40 letras. Ex.: Transportadora.', 'profissao');
+    if (p && temPalavraProibida(p)) throw new ErroApp(400, 'Esse texto tem palavras que não são permitidas.', 'palavra_proibida');
+    exigirSemContatoNoTexto(p);
+    campos.profissao = p || null;
+  }
+  if (cnpj !== undefined) {
+    const c = normalizarDocumento(cnpj);
+    if (c && (c.length !== 14 || !validaCNPJ(c))) throw new ErroApp(400, 'CNPJ inválido. Confira os 14 caracteres ou deixe em branco.', 'cnpj');
+    campos.cnpj = c || null; // CNPJ é opcional; vazio apaga
+  }
+  if (telefone !== undefined) {
+    if (telefone === null || String(telefone).trim() === '') campos.telefone = null;
+    else {
+      const erro = validarCelular(telefone);
+      if (erro) throw new ErroApp(400, erro, 'telefone');
+      campos.telefone = normalizarCelular(telefone);
+    }
+  }
+  const nomes = Object.keys(campos);
+  if (nomes.length) {
+    await consulta(`UPDATE usuarios SET ${nomes.map((c, i) => `${c} = $${i + 2}`).join(', ')} WHERE id = $1`, [usuario.id, ...nomes.map((c) => campos[c])]);
+  }
+  return perfilPublico({ ...usuario, ...campos });
 }
 
 export function perfilPublico(u) {
   return {
     id: u.id, nome: u.nome, primeiroNome: primeiroNome(u.nome), whatsapp: u.whatsapp, email: u.email,
+    profissao: u.profissao ?? null, cnpj: u.cnpj ?? null, telefone: u.telefone ?? null, // dados do próprio titular (nunca CPF)
     contratante: u.contratante, fornecedor: u.fornecedor, cidade: u.cidade, uf: u.uf,
+    nomeEmpresa: u.nome_empresa ?? null, sobre: u.sobre ?? null,
     temSenha: Boolean(u.senha_hash), testeFim: u.teste_fim, testeFimBR: formatarDataBR(u.teste_fim, false),
   };
 }

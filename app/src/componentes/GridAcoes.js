@@ -1,51 +1,79 @@
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Icone } from './icones';
-import { cor, fonte, raio } from '../tema';
+import { cor, fonte, raio, modelo } from '../tema';
 
-// Grid 2x3: Preciso / Ofereço × Máquina / Frete / Serviço.
-// Mistura: cada tipo tem sua cor característica + Preciso é sólido / Ofereço é contorno (hierarquia visual).
-const TIPOS = {
-  maquina: { cor: '#F2B544', corClara: 'rgba(242,181,68,0.14)', corBorda: 'rgba(242,181,68,0.45)' },
-  frete:   { cor: '#5BA4F2', corClara: 'rgba(91,164,242,0.14)', corBorda: 'rgba(91,164,242,0.45)' },
-  servico: { cor: '#F58A5B', corClara: 'rgba(245,138,91,0.14)', corBorda: 'rgba(245,138,91,0.45)' },
-};
-
-const ACOES = [
-  { id: 'preciso-maquina', verbo: 'Preciso',  titulo: 'Máquina', icone: 'maquinas', tipo: 'maquina', solido: true },
-  { id: 'ofereco-maquina', verbo: 'Ofereço',  titulo: 'Máquina', icone: 'maquinas', tipo: 'maquina', solido: false },
-  { id: 'preciso-frete',   verbo: 'Preciso',  titulo: 'Frete',   icone: 'fretes',   tipo: 'frete',   solido: true },
-  { id: 'ofereco-frete',   verbo: 'Ofereço',  titulo: 'Frete',   icone: 'fretes',   tipo: 'frete',   solido: false },
-  { id: 'preciso-servico', verbo: 'Preciso',  titulo: 'Serviço', icone: 'servicos', tipo: 'servico', solido: true },
-  { id: 'ofereco-servico', verbo: 'Ofereço',  titulo: 'Serviço', icone: 'servicos', tipo: 'servico', solido: false },
+const CATEGORIAS = [
+  { id: 'maquina', titulo: 'Máquinas e implementos', resumo: 'Tratores, colheitadeiras e equipamentos', icone: 'maquinas', tipo: 'Máquina' },
+  { id: 'frete', titulo: 'Fretes e transporte', resumo: 'Cargas, caminhões, carretinhas e pranchas', icone: 'fretes', tipo: 'Frete' },
+  { id: 'servico', titulo: 'Serviços especializados', resumo: 'Manutenção, operação e assistência', icone: 'servicos', tipo: 'Serviço' },
 ];
 
-function CartaoAcao({ a, aoTocar }) {
-  const t = TIPOS[a.tipo];
-  const estilo = a.solido
-    ? { backgroundColor: t.cor }
-    : { backgroundColor: t.corClara, borderWidth: 1, borderColor: t.corBorda };
-  const corIcone = a.solido ? cor.fundo : t.cor;
-  const corVerbo = a.solido ? 'rgba(20,54,31,0.72)' : t.cor;
-  const corTitulo = a.solido ? cor.fundo : cor.texto;
-
+function Acao({ titulo, acao, aoTocar, principal = false }) {
   return (
-    <Pressable onPress={() => aoTocar(a)} style={({ pressed }) => [estilos.cartao, estilo, pressed && { opacity: 0.85 }]}>
-      <View style={estilos.iconeBox}>
-        <Icone nome={a.icone} cor={corIcone} t={22} sw={1.8} />
-      </View>
-      <Text style={[estilos.verbo, { color: corVerbo }]}>{a.verbo.toUpperCase()}</Text>
-      <Text style={[estilos.titulo, { color: corTitulo, fontFamily: a.solido ? fonte.forte : fonte.media }]}>{a.titulo}</Text>
+    <Pressable onPress={() => aoTocar(acao)} accessibilityRole="button"
+      style={({ pressed }) => [estilos.acao, principal ? estilos.acaoPrincipal : estilos.acaoSecundaria, pressed && { opacity: 0.78 }]}>
+      <Text style={[estilos.acaoTexto, principal ? estilos.acaoTextoPrincipal : estilos.acaoTextoSecundario]}>{titulo}</Text>
     </Pressable>
   );
 }
 
+// O modelo vem da escolha da equipe no painel (ver tema.js): 'cartoes' (padrão), 'lista' ou 'blocos'.
 export default function GridAcoes({ aoTocar }) {
-  const linhas = [[ACOES[0], ACOES[1]], [ACOES[2], ACOES[3]], [ACOES[4], ACOES[5]]];
+  const abrir = (c, verbo) => aoTocar({ verbo, titulo: c.tipo });
+
+  if (modelo.grade === 'lista') {
+    return (
+      <View style={estilos.lista}>
+        {CATEGORIAS.map((c, i) => (
+          <Pressable key={c.id} onPress={() => abrir(c, 'Preciso')} accessibilityRole="button" accessibilityLabel={`${c.titulo}. ${c.resumo}`}
+            style={({ pressed }) => [estilos.linha, i > 0 && estilos.linhaBorda, pressed && { opacity: 0.78 }]}>
+            <View style={estilos.icone}><Icone nome={c.icone} cor={cor.verde} t={21} /></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={estilos.titulo}>{c.titulo}</Text>
+              <Text style={estilos.resumo}>{c.resumo}</Text>
+            </View>
+            <Pressable onPress={() => abrir(c, 'Ofereço')} accessibilityRole="button" accessibilityLabel={`Anunciar ${c.tipo}`} hitSlop={8}>
+              <Text style={estilos.linhaAnunciar}>Anunciar</Text>
+            </Pressable>
+          </Pressable>
+        ))}
+      </View>
+    );
+  }
+
+  if (modelo.grade === 'blocos') {
+    return (
+      <View style={estilos.blocos}>
+        {CATEGORIAS.map((c) => (
+          <Pressable key={c.id} onPress={() => abrir(c, 'Preciso')} accessibilityRole="button" accessibilityLabel={`${c.titulo}. ${c.resumo}`}
+            style={({ pressed }) => [estilos.bloco, pressed && { opacity: 0.78 }]}>
+            <View style={estilos.icone}><Icone nome={c.icone} cor={cor.verde} t={24} /></View>
+            <Text style={estilos.titulo}>{c.titulo}</Text>
+            <Text style={estilos.resumo}>{c.resumo}</Text>
+            <Pressable onPress={() => abrir(c, 'Ofereço')} accessibilityRole="button" accessibilityLabel={`Anunciar ${c.tipo}`} hitSlop={8}>
+              <Text style={estilos.linhaAnunciar}>Anunciar</Text>
+            </Pressable>
+          </Pressable>
+        ))}
+      </View>
+    );
+  }
+
   return (
     <View style={estilos.grid}>
-      {linhas.map((linha, i) => (
-        <View key={i} style={estilos.linha}>
-          {linha.map((a) => <CartaoAcao key={a.id} a={a} aoTocar={aoTocar} />)}
+      {CATEGORIAS.map((c) => (
+        <View key={c.id} style={estilos.cartao}>
+          <View style={estilos.info}>
+            <View style={estilos.icone}><Icone nome={c.icone} cor={cor.verde} t={21} /></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={estilos.titulo}>{c.titulo}</Text>
+              <Text style={estilos.resumo}>{c.resumo}</Text>
+            </View>
+          </View>
+          <View style={estilos.acoes}>
+            <Acao titulo="Encontrar" acao={{ verbo: 'Preciso', titulo: c.tipo }} aoTocar={aoTocar} principal />
+            <Acao titulo="Anunciar" acao={{ verbo: 'Ofereço', titulo: c.tipo }} aoTocar={aoTocar} />
+          </View>
         </View>
       ))}
     </View>
@@ -53,10 +81,25 @@ export default function GridAcoes({ aoTocar }) {
 }
 
 const estilos = StyleSheet.create({
-  grid: { paddingHorizontal: 16, gap: 10 },
-  linha: { flexDirection: 'row', gap: 10 },
-  cartao: { flex: 1, borderRadius: raio.cartao, padding: 14, minHeight: 92 },
-  iconeBox: { marginBottom: 8 },
-  verbo: { fontSize: 10, letterSpacing: 1, fontFamily: fonte.media, marginBottom: 2 },
-  titulo: { fontSize: 15 },
+  grid: { paddingHorizontal: 18, gap: 10 },
+  cartao: { padding: 14, borderRadius: raio.cartao, backgroundColor: cor.folha, borderWidth: 1, borderColor: cor.borda, gap: 13 },
+  info: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  icone: { width: 42, height: 42, borderRadius: 12, backgroundColor: cor.verdeClaro, alignItems: 'center', justifyContent: 'center' },
+  titulo: { fontFamily: fonte.forte, fontSize: 15, color: cor.texto },
+  resumo: { fontFamily: fonte.normal, fontSize: 12, color: cor.textoApagado, marginTop: 3 },
+  acoes: { flexDirection: 'row', gap: 8 },
+  acao: { flex: 1, minHeight: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  acaoPrincipal: { backgroundColor: cor.dourado },
+  acaoSecundaria: { backgroundColor: cor.folha, borderWidth: 1, borderColor: cor.borda },
+  acaoTexto: { fontFamily: fonte.media, fontSize: 13 },
+  acaoTextoPrincipal: { color: '#FFFFFF' },
+  acaoTextoSecundario: { color: cor.texto },
+  // Modelo "lista": linhas simples dentro de um único cartão.
+  lista: { marginHorizontal: 18, borderRadius: raio.cartao, backgroundColor: cor.folha, borderWidth: 1, borderColor: cor.borda, overflow: 'hidden' },
+  linha: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 64 },
+  linhaBorda: { borderTopWidth: 1, borderTopColor: cor.borda },
+  linhaAnunciar: { fontFamily: fonte.forte, fontSize: 13, color: cor.verde },
+  // Modelo "blocos": quadrados grandes, dois por linha.
+  blocos: { paddingHorizontal: 18, flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  bloco: { flexBasis: '47%', flexGrow: 1, padding: 14, borderRadius: raio.cartao, backgroundColor: cor.folha, borderWidth: 1, borderColor: cor.borda, gap: 8, minHeight: 150 },
 });

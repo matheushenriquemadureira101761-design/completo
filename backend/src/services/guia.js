@@ -1,0 +1,136 @@
+// Guia da região: empresas e serviços do campo cadastrados à mão pela equipe (informação comercial pública).
+// Regras: só empresa (não pessoa física), telefone comercial, sem nota ou avaliação, sem convite nem mensagem automática.
+// Cada cadastro aparece como "identificado" e a própria empresa pode pedir para reivindicar, corrigir ou remover.
+import { consulta } from '../db.js';
+import { ErroApp } from '../lib/erros.js';
+import { cidadeExiste, soDigitos, DDDS_VALIDOS } from '../lib/validacao.js';
+
+export const TIPOS = {
+  oficina: 'Oficina e conserto de máquinas',
+  drone: 'Pulverização com drone',
+  aviacao: 'Aviação agrícola',
+  guincho: 'Guincho e remoção',
+  revenda: 'Revenda de peças e máquinas',
+  transportadora: 'Transportadora e fretes',
+  locacao: 'Locação de máquinas',
+  outro: 'Outros serviços do campo',
+};
+
+const limpar = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+function telefoneComercial(v) {
+  const d = soDigitos(v).replace(/^55(?=\d{10,11}$)/, '');
+  if (!d) return '';
+  if (/^0800\d{6,7}$/.test(d)) return d;
+  if (!/^\d{10,11}$/.test(d) || !DDDS_VALIDOS.includes(Number(d.slice(0, 2)))) throw new ErroApp(400, 'Telefone inválido. Use DDD + número (10 ou 11 dígitos) ou 0800.', 'telefone');
+  return d;
+}
+const mostrarTelefone = (d) => (!d ? '' : d.startsWith('0800') ? `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}` : d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`);
+
+function cnpjValido(c) {
+  if (!/^\d{14}$/.test(c) || /^(\d)\1+$/.test(c)) return false;
+  const dig = (n) => { let s = 0; let p = n - 7; for (let i = 0; i < n; i++) { s += Number(c[i]) * p--; if (p < 2) p = 9; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  return dig(12) === Number(c[12]) && dig(13) === Number(c[13]);
+}
+
+function validar(corpo = {}) {
+  const nome = limpar(corpo.nome, 120);
+  if (nome.length < 2) throw new ErroApp(400, 'Digite o nome da empresa.', 'nome');
+  if (!TIPOS[corpo.tipo]) throw new ErroApp(400, 'Escolha o tipo de serviço da lista.', 'tipo');
+  const cidade = limpar(corpo.cidade, 80); const uf = limpar(corpo.uf, 2).toUpperCase();
+  if (!cidadeExiste(cidade, uf)) throw new ErroApp(400, 'Escolha a cidade da lista (com a UF).', 'cidade');
+  if (corpo.comercial !== true) throw new ErroApp(400, 'Confirme que é uma empresa e que o telefone é comercial e público. Pessoa física não entra no guia.', 'comercial');
+  const cnpj = soDigitos(corpo.cnpj);
+  if (cnpj && !cnpjValido(cnpj)) throw new ErroApp(400, 'CNPJ inválido. Confira os 14 números ou deixe em branco.', 'cnpj');
+  return { nome, tipo: corpo.tipo, servicos: limpar(corpo.servicos, 300), cidade, uf, endereco: limpar(corpo.endereco, 200), telefone: telefoneComercial(corpo.telefone), cnpj, fonte: limpar(corpo.fonte, 200) };
+}
+
+const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+function paraOApp(e) {
+  return { id: Number(e.id), nome: e.nome, tipo: e.tipo, tipoNome: TIPOS[e.tipo], servicos: e.servicos, cidade: e.cidade, uf: e.uf, endereco: e.endereco, telefone: e.telefone, telefoneBR: mostrarTelefone(e.telefone), situacao: 'identificada' };
+}
+
+/** Lista para o app. Mostra primeiro a cidade da pessoa, depois o resto do estado, depois o resto. Nunca devolve fonte ou dado interno. */
+export async function listar({ cidade, uf, tipo, q }) {
+  const params = [];
+  const onde = ['visivel'];
+  if (tipo) { if (!TIPOS[tipo]) throw new ErroApp(400, 'Tipo de serviço inválido.', 'tipo'); params.push(tipo); onde.push(`tipo = $${params.length}`); }
+  const { rows } = await consulta(`SELECT * FROM guia_empresas WHERE ${onde.join(' AND ')} ORDER BY nome LIMIT 500`, params);
+  const busca = semAcento(q ?? '').trim();
+  const lista = rows.filter((e) => !busca || semAcento(`${e.nome} ${e.servicos} ${TIPOS[e.tipo]} ${e.cidade}`).includes(busca));
+  const peso = (e) => (e.cidade === cidade && e.uf === uf ? 0 : e.uf === uf ? 1 : 2);
+  lista.sort((a, b) => peso(a) - peso(b) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  return { tipos: Object.entries(TIPOS).map(([id, nome]) => ({ id, nome })), itens: lista.slice(0, 100).map(paraOApp) };
+}
+
+/** Pedido da própria empresa (ou de quem a representa): é minha, corrigir ou remover. Vai para a fila da equipe; nada é automático. */
+export async function pedir(usuario, empresaId, { tipo, mensagem }) {
+  if (!['minha', 'corrigir', 'remover'].includes(tipo)) throw new ErroApp(400, 'Escolha: é minha empresa, corrigir ou remover.', 'tipo');
+  const texto = limpar(mensagem, 500);
+  if (tipo !== 'remover' && texto.length < 5) throw new ErroApp(400, 'Conte em poucas palavras o que você precisa (como falar com você, o que corrigir).', 'mensagem');
+  const e = (await consulta('SELECT id FROM guia_empresas WHERE id = $1 AND visivel', [empresaId])).rows[0];
+  if (!e) throw new ErroApp(404, 'Empresa não encontrada.', 'nao_encontrado');
+  const repetido = (await consulta(`SELECT 1 FROM guia_pedidos WHERE empresa_id = $1 AND usuario_id = $2 AND tipo = $3 AND status = 'aberto'`, [empresaId, usuario.id, tipo])).rowCount;
+  if (repetido) return { ok: true, repetido: true };
+  await consulta('INSERT INTO guia_pedidos (empresa_id, usuario_id, tipo, mensagem) VALUES ($1, $2, $3, $4)', [empresaId, usuario.id, tipo, texto]);
+  return { ok: true, repetido: false };
+}
+
+// ---------------- Equipe (painel) ----------------
+const paraEquipe = (e) => ({ ...paraOApp(e), cnpj: e.cnpj, fonte: e.fonte, visivel: e.visivel, criadoEm: e.criado_em });
+
+export async function listarEquipe({ q, tipo } = {}) {
+  const params = []; const onde = ['TRUE'];
+  if (tipo && TIPOS[tipo]) { params.push(tipo); onde.push(`tipo = $${params.length}`); }
+  const { rows } = await consulta(`SELECT * FROM guia_empresas WHERE ${onde.join(' AND ')} ORDER BY uf, cidade, nome LIMIT 1000`, params);
+  const busca = semAcento(q ?? '').trim();
+  const itens = rows.filter((e) => !busca || semAcento(`${e.nome} ${e.cidade} ${e.servicos}`).includes(busca)).map(paraEquipe);
+  return { tipos: Object.entries(TIPOS).map(([id, nome]) => ({ id, nome })), itens };
+}
+
+export async function criar(corpo) {
+  const d = validar(corpo);
+  const dup = (await consulta('SELECT id FROM guia_empresas WHERE lower(nome) = lower($1) AND cidade = $2 AND uf = $3', [d.nome, d.cidade, d.uf])).rows[0];
+  if (dup) throw new ErroApp(409, 'Esta empresa já está no guia (mesmo nome e cidade).', 'duplicada');
+  const { rows } = await consulta(
+    `INSERT INTO guia_empresas (nome, tipo, servicos, cidade, uf, endereco, telefone, cnpj, fonte) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+    [d.nome, d.tipo, d.servicos, d.cidade, d.uf, d.endereco, d.telefone, d.cnpj, d.fonte]);
+  return paraEquipe(rows[0]);
+}
+
+export async function editar(id, corpo) {
+  const d = validar(corpo);
+  const { rows } = await consulta(
+    `UPDATE guia_empresas SET nome=$2, tipo=$3, servicos=$4, cidade=$5, uf=$6, endereco=$7, telefone=$8, cnpj=$9, fonte=$10, atualizado_em=NOW() WHERE id = $1 RETURNING *`,
+    [id, d.nome, d.tipo, d.servicos, d.cidade, d.uf, d.endereco, d.telefone, d.cnpj, d.fonte]);
+  if (!rows[0]) throw new ErroApp(404, 'Empresa não encontrada.', 'nao_encontrado');
+  return paraEquipe(rows[0]);
+}
+
+export async function mostrarOuEsconder(id, visivel) {
+  const { rows } = await consulta('UPDATE guia_empresas SET visivel = $2, atualizado_em = NOW() WHERE id = $1 RETURNING *', [id, Boolean(visivel)]);
+  if (!rows[0]) throw new ErroApp(404, 'Empresa não encontrada.', 'nao_encontrado');
+  return paraEquipe(rows[0]);
+}
+
+export async function removerDoGuia(id) {
+  const r = await consulta('DELETE FROM guia_empresas WHERE id = $1', [id]);
+  if (!r.rowCount) throw new ErroApp(404, 'Empresa não encontrada.', 'nao_encontrado');
+  return { ok: true };
+}
+
+export async function pedidosAbertos(status = 'aberto') {
+  const { rows } = await consulta(
+    `SELECT p.id, p.tipo, p.mensagem, p.status, p.criado_em, e.id AS empresa_id, e.nome AS empresa, e.cidade, e.uf, u.nome AS usuario, u.whatsapp
+       FROM guia_pedidos p JOIN guia_empresas e ON e.id = p.empresa_id LEFT JOIN usuarios u ON u.id = p.usuario_id
+      WHERE p.status = $1 ORDER BY p.criado_em LIMIT 200`, [status === 'resolvido' ? 'resolvido' : 'aberto']);
+  const ROTULO = { minha: 'Diz que a empresa é dela', corrigir: 'Quer corrigir os dados', remover: 'Quer remover o cadastro' };
+  return { itens: rows.map((p) => ({ id: Number(p.id), tipo: p.tipo, tipoNome: ROTULO[p.tipo], mensagem: p.mensagem, criadoEm: p.criado_em, empresaId: Number(p.empresa_id), empresa: `${p.empresa} (${p.cidade}-${p.uf})`, pessoa: p.usuario ?? '—', whatsapp: p.whatsapp ? `${String(p.whatsapp).slice(2, 4)} ${String(p.whatsapp).slice(4)}` : '' })) };
+}
+
+export async function resolverPedido(id) {
+  const r = await consulta(`UPDATE guia_pedidos SET status = 'resolvido', resolvido_em = NOW() WHERE id = $1 AND status = 'aberto'`, [id]);
+  if (!r.rowCount) throw new ErroApp(404, 'Pedido não encontrado ou já resolvido.', 'nao_encontrado');
+  return { ok: true };
+}

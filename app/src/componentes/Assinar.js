@@ -1,16 +1,24 @@
 import { useState } from 'react';
-import { View, Text, Linking, Platform } from 'react-native';
+import { View, Text, Linking, Platform, Alert } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { Botao, Cartao, Mensagem } from './ui';
 import { assinarPelaLoja, restaurarCompra } from '../servicos/loja';
 import { cor, fonte } from '../tema';
 
-const SUPORTE = process.env.EXPO_PUBLIC_WHATSAPP_SUPORTE || '';
-export const abrirSuporte = () => SUPORTE && Linking.openURL(`https://wa.me/${SUPORTE}`);
+// O canal de suporte vem das variáveis do build (EXPO_PUBLIC_WHATSAPP_SUPORTE, só números com DDI e DDD; EXPO_PUBLIC_EMAIL_SUPORTE).
+// As lojas exigem um contato de suporte que funcione: se nada foi configurado, o botão avisa em vez de ficar parado.
+const SUPORTE = (process.env.EXPO_PUBLIC_WHATSAPP_SUPORTE || '').replace(/\D/g, '');
+const EMAIL_SUPORTE = process.env.EXPO_PUBLIC_EMAIL_SUPORTE || '';
+export function abrirSuporte() {
+  if (SUPORTE) return Linking.openURL(`https://wa.me/${SUPORTE}`);
+  if (EMAIL_SUPORTE) return Linking.openURL(`mailto:${EMAIL_SUPORTE}`);
+  Alert.alert('Suporte', 'O canal de suporte ainda não está configurado nesta versão do aplicativo.');
+  return undefined;
+}
 
 /** Botão de assinar pela loja + informações que a Apple exige junto da compra (preço, renovação, cancelamento, termos). */
-export function BlocoAssinar({ valor = '29,90' }) {
+export function BlocoAssinar({ valor = '44,90', plano = 'basico' }) {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState(null);
   const [aviso, setAviso] = useState(null);
@@ -26,7 +34,7 @@ export function BlocoAssinar({ valor = '29,90' }) {
   async function assinar() {
     setErro(null); setCarregando(true);
     try {
-      const s = await assinarPelaLoja();
+      const s = await assinarPelaLoja(plano);
       if (s) router.replace('/assinatura-ativa');
     } catch (e) { setErro(e.message); } finally { setCarregando(false); }
   }
@@ -54,19 +62,7 @@ function Item({ children }) {
   );
 }
 
-export function PorQuePaga() {
-  return (
-    <Cartao destaque>
-      <Text style={{ fontFamily: fonte.titulo, fontSize: 18, color: cor.texto }} accessibilityRole="header">Por que a AGROVINC é paga?</Text>
-      <Item>A assinatura mantém a plataforma no ar e sempre atualizada, para você achar máquinas, implementos, fretes e serviços perto de você.</Item>
-      <Item>Todo cadastro tem o WhatsApp confirmado por código. Isso dá mais segurança na hora de negociar.</Item>
-      <Item>Você fala direto com quem contrata ou com quem oferece, sem ninguém no meio do seu negócio.</Item>
-      <Item>Você tem suporte pelo WhatsApp sempre que precisar.</Item>
-    </Cartao>
-  );
-}
-
-export function ResumoRegras({ valor = '29,90' }) {
+export function ResumoRegras({ valor = '44,90' }) {
   return (
     <Cartao>
       <Text style={{ fontFamily: fonte.titulo, fontSize: 18, color: cor.texto }} accessibilityRole="header">Resumo das regras</Text>
@@ -74,7 +70,7 @@ export function ResumoRegras({ valor = '29,90' }) {
       <Item>Renova todo mês, no mesmo dia em que você assinou.</Item>
       <Item>Você cancela quando quiser, sem multa.</Item>
       <Item>Nos 7 primeiros dias depois do primeiro pagamento, você pode pedir o valor de volta.</Item>
-      <Item>Enquanto o acesso estiver pausado, seus anúncios, contatos e histórico ficam guardados. Nada é apagado.</Item>
+      <Item>Se a assinatura acabar, você volta ao plano Gratuito. Seus anúncios, contatos e histórico ficam guardados. Nada é apagado.</Item>
     </Cartao>
   );
 }

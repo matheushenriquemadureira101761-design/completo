@@ -44,7 +44,7 @@ export default function Denunciar() {
         <View style={{ alignItems: 'center', gap: 14, paddingTop: 10 }}>
           <View style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 2, borderColor: cor.ok, backgroundColor: cor.aviso, alignItems: 'center', justifyContent: 'center' }}><Icone nome="check" cor={cor.ok} t={36} sw={3} /></View>
           <Titulo>Obrigado por avisar</Titulo>
-          <Texto centro>Nossa equipe vai analisar em até 24 horas. Este anúncio não aparece mais para você{bloquearTambem ? ', e o fornecedor foi bloqueado' : ''}.</Texto>
+          <Texto centro>Nossa equipe vai analisar em até 24 horas. Este anúncio não aparece mais para você{bloquearTambem ? ', e quem oferece foi bloqueado' : ''}.</Texto>
         </View>
         <Botao titulo="Voltar para o início" aoTocar={() => router.replace('/inicio')} />
       </Tela>
@@ -74,12 +74,12 @@ export default function Denunciar() {
       {a && (
         <Pressable onPress={() => setBloquearTambem(!bloquearTambem)} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }} accessibilityRole="checkbox" accessibilityState={{ checked: bloquearTambem }}>
           <View style={[estilos.caixa, bloquearTambem && { backgroundColor: cor.dourado, borderColor: cor.dourado }]}>
-            {bloquearTambem && <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#14361F" strokeWidth={3.5}><Path d="M20 6L9 17l-5-5" /></Svg>}
+            {bloquearTambem && <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth={3.5}><Path d="M20 6L9 17l-5-5" /></Svg>}
           </View>
           <Text style={{ flex: 1, fontFamily: fonte.normal, fontSize: 14, lineHeight: 21, color: cor.textoSuave }}>Bloquear também {a.fornecedor.nome}. Vocês não verão mais os anúncios um do outro.</Text>
         </Pressable>
       )}
-      <Nota>A sua denúncia é anônima: o fornecedor não fica sabendo quem denunciou.</Nota>
+      <Nota>A sua denúncia é anônima: quem oferece não fica sabendo quem denunciou.</Nota>
       {erro && <Mensagem>{erro}</Mensagem>}
       <Botao titulo="Enviar denúncia" aoTocar={enviar} desligado={!motivo || (motivo === 'outro' && detalhe.trim().length < 5)} carregando={enviando} />
       <Botao tipo="link" titulo="Cancelar" aoTocar={() => router.back()} />

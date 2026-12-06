@@ -49,6 +49,9 @@ export default function FormularioAnuncio({ anuncioId = null }) {
   const editando = Boolean(anuncioId);
   const [me, setMe] = useState(null);
   const [categoria, setCategoria] = useState(null);
+  const [segmento, setSegmento] = useState(null);
+  const [veiculoId, setVeiculoId] = useState(null);
+  const [veiculos, setVeiculos] = useState([]);
   const [titulo, setTitulo] = useState('');
   const [descricao, setDescricao] = useState('');
   const [comPreco, setComPreco] = useState('sim');
@@ -65,6 +68,8 @@ export default function FormularioAnuncio({ anuncioId = null }) {
   const [fotos, setFotos] = useState([]);
   const [enviando, setEnviando] = useState(null);
   const [erro, setErro] = useState(null);
+  // Se o anúncio foi criado mas uma foto falhou, o próximo toque em "Publicar" continua o MESMO anúncio (não cria outro igual).
+  const [idCriado, setIdCriado] = useState(null);
 
   useFocusEffect(useCallback(() => {
     if (editando) return;
@@ -78,7 +83,7 @@ export default function FormularioAnuncio({ anuncioId = null }) {
     api(`/anuncios/${anuncioId}`).then((a) => {
       if (!vivo) return;
       if (!a.meu) { setErro('Só quem publicou pode editar este anúncio.'); return; }
-      setCategoria(a.categoria); setTitulo(a.titulo); setDescricao(a.descricao ?? '');
+      setCategoria(a.categoria); setSegmento(a.segmento ?? null); setVeiculoId(a.veiculoId ?? null); setTitulo(a.titulo); setDescricao(a.descricao ?? '');
       setComPreco(a.precoCentavos == null ? 'nao' : 'sim'); setCentavos(a.precoCentavos ?? null); setUnidade(a.unidadeCodigo ?? 'hora');
       setCaracteristicas(a.caracteristicas ?? []); setCidade({ nome: a.cidade, uf: a.uf }); setRaio(a.raioKm);
       // Compatibilidade com formato antigo (disponivelEm) + novo formato (disponibilidade).
@@ -90,6 +95,15 @@ export default function FormularioAnuncio({ anuncioId = null }) {
     }).catch(async (e) => { if (vivo && !(await tratarErroDeAcesso(e))) setErro(e.message); });
     return () => { vivo = false; };
   }, [editando, anuncioId]);
+
+  // Frete: a pessoa pode usar um veículo já cadastrado em "Meus veículos" (segmento, cargas e agenda vêm dele).
+  useEffect(() => {
+    if (categoria !== 'fretes') { setVeiculoId(null); return undefined; }
+    let vivo = true;
+    api('/veiculos').then((r) => { if (vivo) setVeiculos((r.itens ?? []).filter((v) => v.status === 'ativo')); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [categoria]);
+  const veiculoEscolhido = veiculos.find((v) => v.id === veiculoId) ?? null;
 
   const raios = useMemo(() => [...new Set([...RAIOS, raio])].sort((x, y) => x - y), [raio]);
   const sugestoesCidade = useMemo(() => (cidade ? [] : buscarCidades(buscaCidade, 5)), [buscaCidade, cidade]);
@@ -111,7 +125,10 @@ export default function FormularioAnuncio({ anuncioId = null }) {
   }
 
   const falta = [];
+  // Máquinas e implementos são sempre do Agronegócio; com veículo escolhido, o segmento vem do veículo.
+  const pedeSegmento = (categoria === 'fretes' || categoria === 'servicos') && !veiculoId;
   if (!categoria) falta.push('categoria');
+  if (pedeSegmento && !segmento) falta.push('segmento');
   if (titulo.trim().length < 5) falta.push('título');
   if (comPreco === 'sim' && !centavos) falta.push('preço');
   if (!cidade) falta.push('cidade');
@@ -122,14 +139,16 @@ export default function FormularioAnuncio({ anuncioId = null }) {
     if (!(await exigirConta('publicar um anúncio'))) return;
     setErro(null);
     const dados = {
-      categoria, titulo: titulo.trim(), descricao: descricao.trim(),
+      categoria, ...(veiculoId ? { veiculoId } : editando && categoria === 'fretes' ? { veiculoId: null } : {}),
+      segmento: veiculoId ? undefined : categoria === 'fretes' || categoria === 'servicos' ? segmento : 'agronegocio', titulo: titulo.trim(), descricao: descricao.trim(),
       precoCentavos: comPreco === 'sim' ? centavos : null, unidade: comPreco === 'sim' ? unidade : null,
       caracteristicas, cidade: cidade.nome, uf: cidade.uf, raioKm: raio,
-      disponibilidade,
+      // O servidor guarda "disponível a partir de": vale o primeiro dia marcado. "Sempre" e "sob consulta" = sem data.
+      disponivelEm: disponibilidade.modo === 'datas' && disponibilidade.datas?.length ? [...disponibilidade.datas].sort()[0] : null,
     };
     try {
-      let id = anuncioId;
-      if (editando) {
+      let id = anuncioId ?? idCriado;
+      if (id) {
         setEnviando('Salvando...');
         await api(`/anuncios/${id}`, { metodo: 'PUT', corpo: dados });
         for (const fotoId of removidas) await api(`/anuncios/${id}/fotos/${fotoId}`, { metodo: 'DELETE' });
@@ -137,14 +156,16 @@ export default function FormularioAnuncio({ anuncioId = null }) {
       } else {
         setEnviando('Publicando o anúncio...');
         ({ id } = await api('/anuncios', { metodo: 'POST', corpo: dados }));
+        setIdCriado(id);
       }
       const novas = fotos.filter((f) => !f.id);
       for (let i = 0; i < novas.length; i++) {
         setEnviando(`Enviando foto ${i + 1} de ${novas.length}...`);
-        await api(`/anuncios/${id}/fotos`, { metodo: 'POST', corpo: { base64: novas[i].base64 } });
+        const enviada = await api(`/anuncios/${id}/fotos`, { metodo: 'POST', corpo: { base64: novas[i].base64 } });
+        setFotos((l) => l.map((x) => (x === novas[i] ? { ...x, id: enviada.id } : x))); // já subiu: não sobe de novo se precisar tentar outra vez
       }
       if (editando) { router.replace(`/anuncio/${id}`); return; }
-      setCategoria(null); setTitulo(''); setDescricao(''); setCentavos(null); setCaracteristicas([]); setFotos([]); setDisponibilidade({ modo: 'consulta', datas: [] });
+      setIdCriado(null); setCategoria(null); setSegmento(null); setTitulo(''); setDescricao(''); setCentavos(null); setCaracteristicas([]); setFotos([]); setDisponibilidade({ modo: 'consulta', datas: [] });
       router.push(`/anuncio/${id}`);
     } catch (e) {
       if (!(await tratarErroDeAcesso(e))) setErro(e.message);
@@ -152,7 +173,7 @@ export default function FormularioAnuncio({ anuncioId = null }) {
   }
 
   return (
-    <Tela compacto titulo={editando ? 'Editar anúncio' : 'Anunciar'} subtitulo={editando ? 'As mudanças aparecem na hora para quem procura' : me && !me.usuario.fornecedor ? 'Ao publicar, sua conta também vira fornecedor' : 'Ofereça máquinas, implementos, fretes ou serviços'}>
+    <Tela compacto titulo={editando ? 'Editar anúncio' : 'Anunciar'} subtitulo={editando ? 'As mudanças aparecem na hora para quem procura' : me && !me.usuario.fornecedor ? 'Ao publicar, sua conta também passa a oferecer serviços' : 'Ofereça máquinas, implementos, fretes ou serviços'}>
       {editando && <Botao tipo="link" titulo="Voltar sem salvar" aoTocar={() => router.back()} />}
       {!carregado ? (erro ? <Mensagem>{erro}</Mensagem> : <ActivityIndicator color={cor.dourado} />) : (<>
       <View style={{ gap: 8 }}>
@@ -162,7 +183,7 @@ export default function FormularioAnuncio({ anuncioId = null }) {
             const ativo = categoria === c.valor;
             return (
               <Pressable key={c.valor} onPress={() => { setCategoria(c.valor); setCaracteristicas([]); }} accessibilityRole="radio" accessibilityState={{ checked: ativo }}
-                style={[estilos.cat, ativo && { borderColor: cor.dourado, backgroundColor: '#24452F' }]}>
+                style={[estilos.cat, ativo && { borderColor: cor.dourado, backgroundColor: cor.verdeClaro }]}>
                 <Icone nome={c.valor} cor={ativo ? cor.dourado : cor.textoApagado} t={30} sw={1.8} />
                 <Text style={{ fontFamily: fonte.forte, fontSize: 15, color: cor.texto }}>{c.nome}</Text>
               </Pressable>
@@ -170,6 +191,48 @@ export default function FormularioAnuncio({ anuncioId = null }) {
           })}
         </View>
       </View>
+
+      {categoria === 'fretes' && (
+        <View style={{ gap: 8 }}>
+          <Rotulo>Usar um veículo cadastrado?</Rotulo>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            <Pressable onPress={() => setVeiculoId(null)} accessibilityRole="radio" accessibilityState={{ checked: !veiculoId }}
+              style={[estilos.cat, !veiculoId && { borderColor: cor.dourado, backgroundColor: cor.verdeClaro }]}>
+              <Text style={{ fontFamily: fonte.forte, fontSize: 15, color: cor.texto }}>Não usar</Text>
+            </Pressable>
+            {veiculos.map((v) => {
+              const ativo = veiculoId === v.id;
+              return (
+                <Pressable key={v.id} onPress={() => setVeiculoId(v.id)} accessibilityRole="radio" accessibilityState={{ checked: ativo }}
+                  style={[estilos.cat, ativo && { borderColor: cor.dourado, backgroundColor: cor.verdeClaro }]}>
+                  <Text style={{ fontFamily: fonte.forte, fontSize: 15, color: cor.texto }}>{v.marcaModelo}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {veiculoEscolhido
+            ? <Text style={{ fontFamily: fonte.normal, fontSize: 12, color: cor.textoApagado }}>Aparece em: {veiculoEscolhido.segmentosNomes.join(' e ')}. Só mostramos para quem procura uma carga que ele aceita, nos dias em que está livre.</Text>
+            : <Text style={{ fontFamily: fonte.normal, fontSize: 12, color: cor.textoApagado }}>{veiculos.length ? 'Escolha um veículo para o anúncio herdar segmento, cargas e agenda dele.' : 'Você ainda não tem veículos cadastrados. Cadastre em Minha conta > Meus veículos.'}</Text>}
+        </View>
+      )}
+
+      {pedeSegmento && (
+        <View style={{ gap: 8 }}>
+          <Rotulo>Para qual segmento?</Rotulo>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {[['cargas_gerais', 'Cargas Gerais'], ['agronegocio', 'Agronegócio'], ['ambos', 'Os dois']].map(([valor, nome]) => {
+              const ativo = segmento === valor;
+              return (
+                <Pressable key={valor} onPress={() => setSegmento(valor)} accessibilityRole="radio" accessibilityState={{ checked: ativo }}
+                  style={[estilos.cat, ativo && { borderColor: cor.dourado, backgroundColor: cor.verdeClaro }]}>
+                  <Text style={{ fontFamily: fonte.forte, fontSize: 15, color: cor.texto }}>{nome}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={{ fontFamily: fonte.normal, fontSize: 12, color: cor.textoApagado }}>Escolha "Os dois" só se o que você oferece serve mesmo aos dois.</Text>
+        </View>
+      )}
 
       <Campo rotulo="Título do anúncio" placeholder={CATS.find((c) => c.valor === categoria)?.exemplo ?? 'Ex.: Trator 110 cv com operador'} value={titulo} onChangeText={setTitulo} maxLength={80} />
       <Campo rotulo="Descrição (opcional)" placeholder="Conte o estado, o que está incluso, como funciona o atendimento..." value={descricao} onChangeText={setDescricao}
@@ -186,7 +249,7 @@ export default function FormularioAnuncio({ anuncioId = null }) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {UNIDADES.map((u) => (
               <Pressable key={u.valor} onPress={() => setUnidade(u.valor)} style={[estilos.pilula, unidade === u.valor && estilos.pilulaOn]} accessibilityRole="radio" accessibilityState={{ checked: unidade === u.valor }}>
-                <Text style={[estilos.pilulaTexto, unidade === u.valor && { color: '#14361F' }]}>{u.rotulo}</Text>
+                <Text style={[estilos.pilulaTexto, unidade === u.valor && { color: '#FFFFFF' }]}>{u.rotulo}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -201,7 +264,7 @@ export default function FormularioAnuncio({ anuncioId = null }) {
               const on = caracteristicas.includes(c);
               return (
                 <Pressable key={c} onPress={() => alternar(c)} style={[estilos.pilula, on && estilos.pilulaOn]} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
-                  <Text style={[estilos.pilulaTexto, on && { color: '#14361F' }]}>{c}</Text>
+                  <Text style={[estilos.pilulaTexto, on && { color: '#FFFFFF' }]}>{c}</Text>
                 </Pressable>
               );
             })}
@@ -240,7 +303,7 @@ export default function FormularioAnuncio({ anuncioId = null }) {
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {raios.map((r) => (
             <Pressable key={r} onPress={() => setRaio(r)} style={[estilos.pilula, { flex: 1, paddingHorizontal: 0, alignItems: 'center' }, raio === r && estilos.pilulaOn]} accessibilityRole="radio" accessibilityState={{ checked: raio === r }}>
-              <Text style={[estilos.pilulaTexto, raio === r && { color: '#14361F' }]}>{r} km</Text>
+              <Text style={[estilos.pilulaTexto, raio === r && { color: '#FFFFFF' }]}>{r} km</Text>
             </Pressable>
           ))}
         </View>
@@ -287,7 +350,7 @@ const estilos = StyleSheet.create({
   sugestao: { minHeight: 52, padding: 12, borderRadius: 12, backgroundColor: cor.campo, borderWidth: 1, borderColor: cor.borda },
   dia: { width: 56, minHeight: 64, borderRadius: 12, borderWidth: 1.5, borderColor: cor.borda, backgroundColor: cor.campo, alignItems: 'center', justifyContent: 'center' },
   tirar: { position: 'absolute', top: 4, right: 4, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
-  capa: { position: 'absolute', left: 4, bottom: 4, backgroundColor: cor.dourado, color: '#14361F', fontFamily: fonte.forte, fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
+  capa: { position: 'absolute', left: 4, bottom: 4, backgroundColor: cor.dourado, color: '#FFFFFF', fontFamily: fonte.forte, fontSize: 11, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
   fotoBtn: { flex: 1, minHeight: 56, borderRadius: 14, borderWidth: 1.5, borderColor: cor.dourado, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   fotoTexto: { fontFamily: fonte.forte, fontSize: 15, color: cor.dourado },
 });

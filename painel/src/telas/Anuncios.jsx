@@ -33,7 +33,7 @@ export default function Anuncios({ aoMudar, aoAbrirUsuario }) {
       {dados?.itens.length > 0 && (
         <div className="tabela-rolagem">
           <table>
-            <thead><tr><th>Anúncio</th><th>Fornecedor</th><th>Cidade</th><th>Preço</th><th>Situação</th><th>Pedidos</th><th>Denúncias</th><th>Criado</th><th><span className="oculto">Ações</span></th></tr></thead>
+            <thead><tr><th>Anúncio</th><th>Quem oferece</th><th>Cidade</th><th>Preço</th><th>Situação</th><th>Pedidos</th><th>Denúncias</th><th>Criado</th><th><span className="oculto">Ações</span></th></tr></thead>
             <tbody>
               {dados.itens.map((a) => (
                 <tr key={a.id}>

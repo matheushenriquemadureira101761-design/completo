@@ -74,6 +74,37 @@ export async function listarBloqueados(usuario) {
   return r.rows.map((x) => ({ id: Number(x.id), nome: x.nome, cidade: `${x.cidade} - ${x.uf}` }));
 }
 
+export const MOTIVOS_PESSOA = {
+  golpe: 'Golpe ou tentativa de fraude',
+  ofensivo: 'Ofensa, ameaça ou assédio',
+  proibido: 'Assunto ou serviço proibido',
+  falso: 'Se passa por outra pessoa ou empresa',
+  outro: 'Outro motivo',
+};
+
+/** Denuncia a pessoa do outro lado de uma conversa do chat. Só dá para denunciar quem conversou com você (nada de denunciar estranhos). */
+export async function denunciarPessoa(usuario, outroId, { motivo, detalhe = '', conversaId } = {}) {
+  if (!MOTIVOS_PESSOA[motivo]) throw new ErroApp(400, 'Escolha o motivo da denúncia.', 'motivo');
+  const texto = String(detalhe ?? '').trim();
+  if (texto.length > 500) throw new ErroApp(400, 'O detalhe pode ter no máximo 500 letras.', 'detalhe');
+  if (String(outroId) === String(usuario.id)) throw new ErroApp(400, 'Você não pode denunciar a si mesmo.', 'denuncia');
+  const conversa = (await consulta(
+    `SELECT id FROM conversas WHERE id = $1 AND ((contratante_id = $2 AND fornecedor_id = $3) OR (contratante_id = $3 AND fornecedor_id = $2))`,
+    [Number(conversaId) || 0, usuario.id, outroId])).rows[0];
+  if (!conversa) throw new ErroApp(404, 'Só dá para denunciar quem conversou com você pelo app.', 'sem_conversa');
+  const r = await consulta(
+    `INSERT INTO denuncias_pessoas (denunciado_id, denunciante_id, conversa_id, motivo, detalhe) VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (denunciante_id, denunciado_id) WHERE status = 'aberta' DO NOTHING RETURNING id`, [outroId, usuario.id, conversa.id, motivo, texto]);
+  if (!r.rowCount) throw new ErroApp(409, 'Você já denunciou esta pessoa. Nossa equipe vai analisar.', 'ja_denunciado');
+  if (process.env.EMAIL_MODERACAO) {
+    await enviarEmail(process.env.EMAIL_MODERACAO, {
+      assunto: 'Denúncia de pessoa no chat',
+      texto: `Motivo: ${MOTIVOS_PESSOA[motivo]}\nDetalhe: ${texto || '-'}\nAbra o painel da equipe, em "Denúncias de pessoas".`,
+    }).catch(() => {});
+  }
+  return { id: Number(r.rows[0].id) };
+}
+
 // ---------------- Equipe (administração) ----------------
 export async function denunciasDaEquipe(status = 'aberta') {
   const r = await consulta(
@@ -104,6 +135,43 @@ export async function resolverDenuncias(anuncioId, { decisao, acao }) {
       await db.query(`UPDATE anuncios SET status = 'removido', em_analise = FALSE WHERE id = $1`, [anuncioId]);
     }
     return { resolvidas: n, decisao, acao: acao ?? null };
+  });
+}
+
+/** Fila de denúncias de pessoas, com o trecho recente da conversa (só texto) para a equipe decidir. */
+export async function denunciasDePessoasDaEquipe(status = 'aberta') {
+  const r = await consulta(
+    `SELECT d.id, d.conversa_id, d.motivo, d.detalhe, d.criado_em, d.status, d.acao, d.denunciante_id, d.denunciado_id,
+            COALESCE(ud.nome_empresa, ud.nome) AS denunciado, ud.suspenso_em, COALESCE(uc.nome_empresa, uc.nome) AS denunciante
+     FROM denuncias_pessoas d JOIN usuarios ud ON ud.id = d.denunciado_id JOIN usuarios uc ON uc.id = d.denunciante_id
+     WHERE d.status = $1 ORDER BY d.criado_em LIMIT 200`, [status]);
+  const itens = [];
+  for (const x of r.rows) {
+    const msgs = x.conversa_id
+      ? (await consulta(`SELECT autor_id, tipo, corpo, criado_em FROM chat_mensagens WHERE conversa_id = $1 AND tipo IN ('texto', 'sistema') ORDER BY id DESC LIMIT 15`, [x.conversa_id])).rows.reverse()
+      : [];
+    itens.push({
+      id: Number(x.id), motivo: MOTIVOS_PESSOA[x.motivo], detalhe: x.detalhe, em: x.criado_em, status: x.status, acao: x.acao,
+      denunciadoId: Number(x.denunciado_id), denunciado: x.denunciado, denunciante: x.denunciante, contaSuspensa: x.suspenso_em != null,
+      trecho: msgs.map((m) => ({ quem: m.tipo === 'sistema' ? 'sistema' : String(m.autor_id) === String(x.denunciado_id) ? 'denunciado' : 'denunciante', texto: m.corpo, em: m.criado_em })),
+    });
+  }
+  return itens;
+}
+
+/** Decisão da equipe sobre uma denúncia de pessoa. procedente + suspender_usuario derruba a conta e fecha as outras denúncias abertas contra ela. */
+export async function resolverDenunciaDePessoa(id, { decisao, acao } = {}) {
+  if (!['procedente', 'improcedente'].includes(decisao)) throw new ErroApp(400, 'Decisão inválida.', 'decisao');
+  if (decisao === 'procedente' && acao !== 'suspender_usuario') throw new ErroApp(400, 'Escolha a ação: suspender_usuario.', 'acao');
+  return transacao(async (db) => {
+    const d = (await db.query(`SELECT id, denunciado_id FROM denuncias_pessoas WHERE id = $1 AND status = 'aberta' FOR UPDATE`, [id])).rows[0];
+    if (!d) throw new ErroApp(404, 'Denúncia não encontrada ou já decidida.', 'sem_denuncias');
+    await db.query(`UPDATE denuncias_pessoas SET status = $2, acao = $3, resolvido_em = NOW() WHERE id = $1`, [id, decisao, acao ?? null]);
+    if (decisao === 'procedente') {
+      await suspenderNoBanco(db, d.denunciado_id);
+      await db.query(`UPDATE denuncias_pessoas SET status = 'procedente', acao = 'suspender_usuario', resolvido_em = NOW() WHERE denunciado_id = $1 AND status = 'aberta'`, [d.denunciado_id]);
+    }
+    return { decisao, acao: acao ?? null };
   });
 }
 

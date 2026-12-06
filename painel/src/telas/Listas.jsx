@@ -12,7 +12,7 @@ export function Pedidos() {
       {dados?.itens.length > 0 && (
         <div className="tabela-rolagem">
           <table>
-            <thead><tr><th>Anúncio</th><th>Quem pediu</th><th>Fornecedor</th><th>Para quando</th><th>Situação</th><th>Nota</th><th>Pedido em</th></tr></thead>
+            <thead><tr><th>Anúncio</th><th>Quem pediu</th><th>Quem oferece</th><th>Para quando</th><th>Situação</th><th>Nota</th><th>Pedido em</th></tr></thead>
             <tbody>
               {dados.itens.map((o) => (
                 <tr key={o.id}>

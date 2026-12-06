@@ -4,6 +4,7 @@ import { ErroApp } from '../lib/erros.js';
 import { formatarCelular } from '../lib/validacao.js';
 import { CATEGORIAS, precoTexto, UNIDADES } from './anuncios.js';
 import { MOTIVOS } from './moderacao.js';
+import { TIPOS_VEICULO, CARGAS } from '../lib/veiculos.js';
 
 const POR_PAGINA = 50;
 const pagina = (p) => Math.max(1, Math.min(1000, Number(p) || 1));
@@ -13,7 +14,7 @@ const termo = (q) => `%${String(q ?? '').trim().replace(/[%_\\]/g, (m) => `\\${m
 
 export async function resumo() {
   const um = async (sql) => Number((await consulta(sql)).rows[0].n);
-  const [usuarios, novos7d, emTeste, assinantes, suspensos, anunciosNoAr, anunciosEmAnalise, denunciasAbertas, pedidos7d, fechados30d, receitaCentavos] = await Promise.all([
+  const [usuarios, novos7d, emTeste, assinantes, suspensos, anunciosNoAr, anunciosEmAnalise, denunciasAbertas, denunciasPessoasAbertas, pedidos7d, fechados30d, receitaCentavos] = await Promise.all([
     um('SELECT COUNT(*) n FROM usuarios'),
     um(`SELECT COUNT(*) n FROM usuarios WHERE criado_em > NOW() - INTERVAL '7 days'`),
     um(`SELECT COUNT(*) n FROM usuarios u WHERE u.teste_fim >= CURRENT_DATE AND NOT EXISTS (SELECT 1 FROM assinaturas a WHERE a.usuario_id = u.id AND a.vencimento >= CURRENT_DATE)`),
@@ -22,11 +23,12 @@ export async function resumo() {
     um(`SELECT COUNT(*) n FROM anuncios WHERE status = 'ativo' AND NOT em_analise`),
     um('SELECT COUNT(*) n FROM anuncios WHERE em_analise'),
     um(`SELECT COUNT(DISTINCT anuncio_id) n FROM denuncias WHERE status = 'aberta'`),
+    um(`SELECT COUNT(*) n FROM denuncias_pessoas WHERE status = 'aberta'`),
     um(`SELECT COUNT(*) n FROM orcamentos WHERE criado_em > NOW() - INTERVAL '7 days'`),
     um(`SELECT COUNT(*) n FROM orcamentos WHERE status = 'fechado' AND atualizado_em > NOW() - INTERVAL '30 days'`),
     um(`SELECT COALESCE(SUM(valor_centavos), 0) n FROM pagamentos WHERE pago_em >= date_trunc('month', NOW())`),
   ]);
-  return { usuarios, novos7d, emTeste, assinantes, suspensos, anunciosNoAr, anunciosEmAnalise, denunciasAbertas, pedidos7d, fechados30d, receitaMes: reais(receitaCentavos) };
+  return { usuarios, novos7d, emTeste, assinantes, suspensos, anunciosNoAr, anunciosEmAnalise, denunciasAbertas, denunciasPessoasAbertas, pedidos7d, fechados30d, receitaMes: reais(receitaCentavos), ...(await resumoDoMovimento()) };
 }
 
 const br = (d) => d.split('-').reverse().join('/');
@@ -60,7 +62,7 @@ export async function listarUsuarios({ q, pagina: p } = {}) {
     total, pagina: pg, porPagina: POR_PAGINA,
     itens: rows.map((u) => ({
       id: Number(u.id), nome: u.nome, whatsapp: celular(u.whatsapp), cidade: `${u.cidade} - ${u.uf}`,
-      perfis: [u.contratante && 'Contratante', u.fornecedor && 'Fornecedor'].filter(Boolean).join(' e ') || '—',
+    perfis: [u.contratante && 'Quem precisa', u.fornecedor && 'Quem oferece'].filter(Boolean).join(' e ') || '—',
       criadoEm: u.criado_em, suspenso: Boolean(u.suspenso_em), situacao: situacaoTexto(u), anuncios: u.anuncios,
     })),
   };
@@ -86,7 +88,8 @@ export async function detalheUsuario(id) {
   const p = pedidos.rows[0];
   return {
     id: Number(u.id), nome: u.nome, whatsapp: celular(u.whatsapp), email: u.email, cidade: `${u.cidade} - ${u.uf}`,
-    perfis: [u.contratante && 'Contratante', u.fornecedor && 'Fornecedor'].filter(Boolean).join(' e ') || '—',
+    proAte: u.pro_ate ?? null, basicoAte: u.basico_ate ?? null,
+    perfis: [u.contratante && 'Quem precisa', u.fornecedor && 'Quem oferece'].filter(Boolean).join(' e ') || '—',
     criadoEm: u.criado_em, suspenso: Boolean(u.suspenso_em), situacao: situacaoTexto(u),
     assinatura: u.vencimento ? { origem: ORIGEM[u.origem] ?? u.origem, metodo: METODO[u.metodo] ?? u.metodo, vencimento: u.vencimento, cancelada: Boolean(u.cancelada_em) } : null,
     pedidos: { pediu: p.pediu, recebeu: p.recebeu }, nota: p.nota == null ? null : Number(p.nota), avaliacoes: p.avaliacoes,
@@ -158,4 +161,128 @@ export async function listarPagamentosEquipe({ pagina: p } = {}) {
     total, pagina: pg, porPagina: POR_PAGINA,
     itens: rows.map((x) => ({ id: Number(x.id), usuarioId: Number(x.usuario_id), nome: x.nome, origem: ORIGEM[x.origem] ?? x.origem, metodo: METODO[x.metodo] ?? x.metodo, valor: reais(x.valor_centavos), pagoEm: x.pago_em, venceEm: x.vence_em })),
   };
+}
+
+// ---------------- Veículos, negócios, rotas e cargas (painel) ----------------
+export async function listarVeiculosEquipe({ q, status, pagina: p } = {}) {
+  const pg = pagina(p);
+  const valores = [];
+  const cond = [];
+  if (q && String(q).trim()) { valores.push(termo(q)); cond.push(`(v.marca_modelo ILIKE $${valores.length} OR u.nome ILIKE $${valores.length} OR v.cidade ILIKE $${valores.length})`); }
+  if (['ativo', 'pausado'].includes(status)) { valores.push(status); cond.push(`v.status = $${valores.length}`); } else cond.push(`v.status <> 'removido'`);
+  const where = `WHERE ${cond.join(' AND ')}`;
+  const total = Number((await consulta(`SELECT COUNT(*) n FROM veiculos v JOIN usuarios u ON u.id = v.dono_id ${where}`, valores)).rows[0].n);
+  const { rows } = await consulta(
+    `SELECT v.id, v.tipo, v.marca_modelo, v.capacidade_kg, v.segmentos, v.cidade, v.uf, v.status, v.criado_em, u.id AS dono_id, u.nome AS dono,
+            (SELECT COUNT(*)::int FROM anuncios a WHERE a.veiculo_id = v.id AND a.status = 'ativo') AS anuncios
+     FROM veiculos v JOIN usuarios u ON u.id = v.dono_id ${where}
+     ORDER BY v.criado_em DESC LIMIT ${POR_PAGINA} OFFSET ${(pg - 1) * POR_PAGINA}`, valores);
+  return {
+    total, pagina: pg, porPagina: POR_PAGINA,
+    itens: rows.map((v) => ({
+      id: Number(v.id), tipo: TIPOS_VEICULO[v.tipo]?.nome ?? v.tipo, marcaModelo: v.marca_modelo, capacidadeKg: v.capacidade_kg,
+      segmentos: v.segmentos.map((s) => (s === 'cargas_gerais' ? 'Cargas Gerais' : 'Agronegócio')).join(' e '), local: `${v.cidade} - ${v.uf}`,
+      status: v.status, donoId: Number(v.dono_id), dono: v.dono, anuncios: v.anuncios, criadoEm: v.criado_em,
+    })),
+  };
+}
+
+/** A equipe pausa um veículo (some das buscas e das sugestões); o dono pode reativar em "Meus veículos". */
+export async function pausarVeiculoEquipe(id) {
+  const r = await consulta(`UPDATE veiculos SET status = 'pausado', atualizado_em = NOW() WHERE id = $1 AND status = 'ativo' RETURNING id`, [id]);
+  if (!r.rowCount) throw new ErroApp(404, 'Veículo não encontrado ou já pausado.', 'veiculo_inexistente');
+  return { ok: true };
+}
+
+const ESTADO_NEGOCIO = { contratado: 'Contratado', em_andamento: 'Em andamento', aguardando_confirmacao: 'Aguardando confirmação', concluido: 'Concluído', cancelado: 'Cancelado' };
+export async function listarNegociosEquipe({ estado, pagina: p } = {}) {
+  const pg = pagina(p);
+  const valores = [];
+  let where = '';
+  if (ESTADO_NEGOCIO[estado]) { valores.push(estado); where = 'WHERE op.estado = $1'; }
+  const total = Number((await consulta(`SELECT COUNT(*) n FROM operacoes op ${where}`, valores)).rows[0].n);
+  const { rows } = await consulta(
+    `SELECT op.id, op.titulo, op.estado, op.valor_centavos, op.data_servico, op.criado_em, op.compartilha_gps, op.origem_cidade, op.origem_uf, op.destino_cidade, op.destino_uf,
+            op.contratante_id, uc.nome AS contratante, op.prestador_id, up.nome AS prestador,
+            CASE WHEN op.orcamento_id IS NOT NULL THEN 'Pedido de orçamento' ELSE 'Carga aberta' END AS origem
+     FROM operacoes op LEFT JOIN usuarios uc ON uc.id = op.contratante_id LEFT JOIN usuarios up ON up.id = op.prestador_id ${where}
+     ORDER BY op.criado_em DESC LIMIT ${POR_PAGINA} OFFSET ${(pg - 1) * POR_PAGINA}`, valores);
+  return {
+    total, pagina: pg, porPagina: POR_PAGINA,
+    itens: rows.map((o) => ({
+      id: Number(o.id), titulo: o.titulo, estado: ESTADO_NEGOCIO[o.estado], contratante: o.contratante, contratanteId: o.contratante_id ? Number(o.contratante_id) : null,
+      prestador: o.prestador, prestadorId: o.prestador_id ? Number(o.prestador_id) : null, valor: o.valor_centavos ? reais(o.valor_centavos) : 'A combinar',
+      trecho: o.origem_cidade || o.destino_cidade ? `${o.origem_cidade ?? '?'} → ${o.destino_cidade ?? '?'}` : '', dataServico: o.data_servico, gps: o.compartilha_gps, origem: o.origem, criadoEm: o.criado_em,
+    })),
+  };
+}
+
+export async function listarRotasEquipe({ pagina: p } = {}) {
+  const pg = pagina(p);
+  const total = Number((await consulta(`SELECT COUNT(*) n FROM rotas_estrada WHERE status = 'ativa' AND expira_em >= CURRENT_DATE`)).rows[0].n);
+  const { rows } = await consulta(
+    `SELECT r.id, r.origem_cidade, r.origem_uf, r.destino_cidade, r.destino_uf, r.saida, r.desvio_km, u.id AS usuario_id, u.nome, v.marca_modelo
+     FROM rotas_estrada r JOIN usuarios u ON u.id = r.usuario_id JOIN veiculos v ON v.id = r.veiculo_id
+     WHERE r.status = 'ativa' AND r.expira_em >= CURRENT_DATE ORDER BY r.saida, r.id LIMIT ${POR_PAGINA} OFFSET ${(pg - 1) * POR_PAGINA}`);
+  return {
+    total, pagina: pg, porPagina: POR_PAGINA,
+    itens: rows.map((r) => ({ id: Number(r.id), trecho: `${r.origem_cidade} - ${r.origem_uf} → ${r.destino_cidade} - ${r.destino_uf}`, saida: r.saida, desvioKm: r.desvio_km, usuarioId: Number(r.usuario_id), nome: r.nome, veiculo: r.marca_modelo })),
+  };
+}
+
+export async function cancelarRotaEquipe(id) {
+  const r = await consulta(`UPDATE rotas_estrada SET status = 'cancelada' WHERE id = $1 AND status = 'ativa' RETURNING id`, [id]);
+  if (!r.rowCount) throw new ErroApp(404, 'Rota não encontrada ou já cancelada.', 'rota_inexistente');
+  return { ok: true };
+}
+
+export async function listarCargasEquipe({ pagina: p } = {}) {
+  const pg = pagina(p);
+  const total = Number((await consulta(`SELECT COUNT(*) n FROM pedidos_carga WHERE status = 'aberta' AND expira_em >= CURRENT_DATE`)).rows[0].n);
+  const { rows } = await consulta(
+    `SELECT c.id, c.carga, c.peso_kg, c.origem_cidade, c.origem_uf, c.destino_cidade, c.destino_uf, c.data_desejada, u.id AS usuario_id, u.nome,
+            (SELECT COUNT(*)::int FROM interesses_carga i WHERE i.pedido_carga_id = c.id AND i.status = 'enviada') AS ofertas
+     FROM pedidos_carga c JOIN usuarios u ON u.id = c.contratante_id
+     WHERE c.status = 'aberta' AND c.expira_em >= CURRENT_DATE ORDER BY c.criado_em DESC LIMIT ${POR_PAGINA} OFFSET ${(pg - 1) * POR_PAGINA}`);
+  return {
+    total, pagina: pg, porPagina: POR_PAGINA,
+    itens: rows.map((c) => ({ id: Number(c.id), carga: CARGAS[c.carga]?.nome ?? c.carga, pesoKg: c.peso_kg, trecho: `${c.origem_cidade} - ${c.origem_uf} → ${c.destino_cidade} - ${c.destino_uf}`, data: c.data_desejada, usuarioId: Number(c.usuario_id), nome: c.nome, ofertas: c.ofertas })),
+  };
+}
+
+export async function cancelarCargaEquipe(id) {
+  const ok = await consulta(`UPDATE pedidos_carga SET status = 'cancelada' WHERE id = $1 AND status = 'aberta' RETURNING id`, [id]);
+  if (!ok.rowCount) throw new ErroApp(404, 'Carga não encontrada ou já encerrada.', 'carga_inexistente');
+  await consulta(`UPDATE interesses_carga SET status = 'recusada' WHERE pedido_carga_id = $1 AND status = 'enviada'`, [id]);
+  return { ok: true };
+}
+
+/** Números novos para a visão geral. */
+export async function resumoDoMovimento() {
+  const um = async (sql) => Number((await consulta(sql)).rows[0].n);
+  const [veiculos, negociosEmAndamento, concluidos30d, rotasAtivas, cargasAbertas, chatPendentes] = await Promise.all([
+    um(`SELECT COUNT(*) n FROM veiculos WHERE status = 'ativo'`),
+    um(`SELECT COUNT(*) n FROM operacoes WHERE estado IN ('em_andamento', 'aguardando_confirmacao')`),
+    um(`SELECT COUNT(*) n FROM operacoes WHERE estado = 'concluido' AND concluida_em > NOW() - INTERVAL '30 days'`),
+    um(`SELECT COUNT(*) n FROM rotas_estrada WHERE status = 'ativa' AND expira_em >= CURRENT_DATE`),
+    um(`SELECT COUNT(*) n FROM pedidos_carga WHERE status = 'aberta' AND expira_em >= CURRENT_DATE`),
+    um(`SELECT COUNT(*) n FROM chat_bloqueadas WHERE situacao = 'pendente'`),
+  ]);
+  return { veiculos, negociosEmAndamento, concluidos30d, rotasAtivas, cargasAbertas, chatPendentes };
+}
+
+/** A equipe dá (ou tira) o Plano Básico de cortesia por uma data. Não mexe em assinatura paga. */
+export async function definirBasicoEquipe(id, ate) {
+  if (ate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(String(ate))) throw new ErroApp(400, 'Informe a data final do Básico (AAAA-MM-DD) ou deixe em branco para tirar.', 'data');
+  const r = await consulta('UPDATE usuarios SET basico_ate = $2 WHERE id = $1 RETURNING id', [id, ate]);
+  if (!r.rowCount) throw new ErroApp(404, 'Usuário não encontrado.', 'usuario_inexistente');
+  return { ok: true, basicoAte: ate };
+}
+
+/** A equipe libera (ou tira) o Plano Pró por uma data. Enquanto o Pró não tem preço nem compra no app, é assim que ele é concedido. */
+export async function definirProEquipe(id, ate) {
+  if (ate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(String(ate))) throw new ErroApp(400, 'Informe a data final do Pró (AAAA-MM-DD) ou deixe em branco para tirar.', 'data');
+  const r = await consulta('UPDATE usuarios SET pro_ate = $2 WHERE id = $1 RETURNING id', [id, ate]);
+  if (!r.rowCount) throw new ErroApp(404, 'Usuário não encontrado.', 'usuario_inexistente');
+  return { ok: true, proAte: ate };
 }

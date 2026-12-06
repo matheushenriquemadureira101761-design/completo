@@ -1,133 +1,129 @@
-import { useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { View, Text, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { cor, fonte, raio } from '../tema';
+import Tela from '../componentes/Tela';
+import { Botao } from '../componentes/ui';
+import { BlocoAssinar, ResumoRegras } from '../componentes/Assinar';
+import { api } from '../servicos/api';
+import { cor, fonte, raio, sombra } from '../tema';
 
-const PLANOS = [
-  { id: 'basico',  nome: 'Básico',  mensal: 29.90,  anual: 287.04,  subtitulo: 'Para começar',
-    recursos: ['Até 3 anúncios ativos', 'Mensagens diretas', 'Receber avaliações'],
-    naoTem: ['Destaque nas buscas', 'Banner na home'] },
-  { id: 'pro',     nome: 'Pró',     mensal: 79.90,  anual: 767.04,  popular: true, subtitulo: 'Para crescer',
-    recursos: ['Anúncios ilimitados', 'Destaque nas buscas', 'Selo de verificado', 'Estatísticas de visualizações', 'Suporte via chat'] },
-  { id: 'premium', nome: 'Premium', mensal: 149.90, anual: 1439.04, destaque: true, subtitulo: 'Alcance máximo',
-    recursos: ['Tudo do Pró', 'Banner rotativo na home', 'Suporte prioritário 24h', 'Até 5 lojas vinculadas', 'Relatórios avançados'] },
+// Só o que já foi decidido e já existe. Os preços (Básico R$ 44,90 e Pró R$ 119,90) vêm do servidor; o Pró ainda é contratado
+// falando com a equipe, que libera na conta.
+// Os números do Gratuito e a foto/voz vêm do servidor (a equipe muda no painel > Planos e regras).
+const gratuito = (r) => [
+  `Até ${r?.limitesGratuito?.ofertasAtivas ?? 3} ofertas ativas (fretes, máquinas e serviços)`,
+  `Até ${r?.limitesGratuito?.pedidosAtivos ?? 3} pedidos ativos (transporte, cargas abertas e "Preciso de…")`,
+  r?.midiaNoGratuito === false ? 'Chat dentro do app, só com texto' : 'Chat dentro do app, com foto e voz',
+  'Seu nome e perfil aparecem normalmente',
+  'Na Estrada e Retorno Inteligente',
 ];
+const BASICO = ['Tudo do Gratuito', 'WhatsApp do anunciante liberado', 'Acompanhe a carga pelo GPS do motorista', 'Calculadora de frete: custo da viagem, margem e valor a cobrar'];
+const PRO = ['Tudo do Básico', 'Equipe com gestores e motoristas', 'Motorista designado por veículo e por negócio', 'Relatório da frota', 'Opcional: quem não precisa nem vê'];
 
-function IconeCheck({ cor: c }) {
-  return <Svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><Path d="M20 6L9 17l-5-5" /></Svg>;
-}
-function IconeX({ cor: c }) {
-  return <Svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><Path d="M6 6l12 12M18 6L6 18" /></Svg>;
-}
-
-function CartaoPlano({ p, ciclo, aoAssinar }) {
-  const valor = ciclo === 'mensal' ? p.mensal : (p.anual / 12);
-  const popular = p.popular;
-  const destaque = p.destaque;
-
-  const estiloFundo = popular ? { backgroundColor: cor.dourado } : { backgroundColor: cor.campo, borderWidth: 1, borderColor: destaque ? 'rgba(253,184,19,0.4)' : cor.borda };
-  const corNome = popular ? cor.fundo : (destaque ? cor.dourado : cor.textoApagado);
-  const corValor = popular ? cor.fundo : cor.texto;
-  const corSuave = popular ? 'rgba(20,54,31,0.72)' : cor.textoApagado;
-  const corItem = popular ? cor.fundo : cor.textoSuave;
-  const corItemNao = popular ? 'rgba(20,54,31,0.42)' : 'rgba(255,255,255,0.3)';
-
+function Check({ texto, claro = false }) {
   return (
-    <View style={[estilos.cartao, estiloFundo, popular && { transform: [{ scale: 1.02 }] }]}>
-      {popular && (
-        <View style={estilos.selo}>
-          <Text style={estilos.seloTexto}>MAIS POPULAR</Text>
-        </View>
-      )}
-      <Text style={[estilos.nome, { color: corNome }]}>{p.nome.toUpperCase()}</Text>
-      <Text style={[estilos.subtitulo, { color: corSuave }]}>{p.subtitulo}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3, marginTop: 14 }}>
-        <Text style={[estilos.cifrao, { color: corSuave }]}>R$</Text>
-        <Text style={[estilos.valor, { color: corValor, fontSize: popular ? 32 : 28 }]}>{valor.toFixed(2).replace('.', ',')}</Text>
+    <View style={estilos.item}>
+      <View style={[estilos.bolinha, claro && { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
+        <Svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke={claro ? '#FFFFFF' : cor.ok} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round"><Path d="M20 6L9 17l-5-5" /></Svg>
       </View>
-      <Text style={[estilos.cicloTexto, { color: corSuave }]}>por mês{ciclo === 'anual' ? ' · plano anual' : ''}</Text>
-      <View style={{ gap: 8, marginVertical: 16 }}>
-        {p.recursos.map((r, i) => (
-          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <IconeCheck cor={popular ? cor.fundo : cor.ok} />
-            <Text style={[estilos.recurso, { color: corItem }]}>{r}</Text>
-          </View>
-        ))}
-        {p.naoTem?.map((r, i) => (
-          <View key={'n'+i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <IconeX cor={corItemNao} />
-            <Text style={[estilos.recurso, { color: corItemNao }]}>{r}</Text>
-          </View>
-        ))}
+      <Text style={[estilos.itemTexto, claro && { color: 'rgba(255,255,255,0.92)' }]}>{texto}</Text>
+    </View>
+  );
+}
+
+function Barra({ rotulo, usado, limite }) {
+  const cheio = usado >= limite;
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={estilos.usoRotulo}>{rotulo}</Text>
+        <Text style={[estilos.usoRotulo, { fontFamily: fonte.forte, color: cheio ? cor.erro : cor.texto }]}>{usado} de {limite}</Text>
       </View>
-      <Pressable onPress={() => aoAssinar(p, ciclo)} style={({ pressed }) => [estilos.botao, { backgroundColor: popular ? cor.fundo : (destaque ? 'rgba(253,184,19,0.15)' : cor.borda) }, pressed && { opacity: 0.85 }]}>
-        <Text style={[estilos.botaoTexto, { color: popular ? cor.dourado : (destaque ? cor.dourado : cor.texto) }]}>Assinar {p.nome}</Text>
-      </Pressable>
+      <View style={estilos.trilho} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: limite, now: Math.min(usado, limite) }}>
+        <View style={[estilos.enchimento, { width: `${Math.min(usado / limite, 1) * 100}%`, backgroundColor: cheio ? cor.erro : cor.ok }]} />
+      </View>
     </View>
   );
 }
 
 export default function Planos() {
-  const insets = useSafeAreaInsets();
-  const [ciclo, setCiclo] = useState('mensal');
-
-  function assinar(p, c) {
-    router.push({ pathname: '/assinatura-ativa', params: { plano: p.nome, ciclo: c } });
-  }
+  const [me, setMe] = useState(null);
+  useEffect(() => { api('/me').then(setMe).catch(() => {}); }, []);
+  const atual = me?.plano;
+  const valor = me?.precos?.basico ?? me?.situacao?.valor ?? '44,90';
+  const valorPro = me?.precos?.pro ?? '119,90';
+  const emTeste = me?.situacao?.estado === 'teste';
+  const selo = (id) => (atual === id ? <View style={estilos.seuPlano}><Text style={estilos.seuPlanoTexto}>Seu plano</Text></View> : null);
 
   return (
-    <View style={{ flex: 1, backgroundColor: cor.fundo, paddingTop: insets.top }}>
-      <StatusBar style="light" />
-      <View style={estilos.topo}>
-        <Pressable onPress={() => router.back()} style={estilos.btnVoltar}>
-          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={cor.textoSuave} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><Path d="M15 18l-6-6 6-6" /></Svg>
-        </Pressable>
-      </View>
-      <View style={estilos.cabecalho}>
-        <Text style={estilos.titulo}>Escolha seu plano</Text>
-        <Text style={estilos.sublinha}>Deslize para comparar as opções</Text>
-      </View>
-      <View style={{ alignItems: 'center', marginBottom: 14 }}>
-        <View style={estilos.toggle}>
-          {[{ v: 'mensal', l: 'Mensal' }, { v: 'anual', l: 'Anual · 20% off' }].map((o) => (
-            <Pressable key={o.v} onPress={() => setCiclo(o.v)} style={[estilos.toggleOpcao, ciclo === o.v && { backgroundColor: cor.dourado }]}>
-              <Text style={[estilos.toggleTexto, { color: ciclo === o.v ? cor.fundo : cor.textoApagado }]}>{o.l}</Text>
-            </Pressable>
-          ))}
+    <Tela compacto titulo="Planos" subtitulo="Escolha o que combina com o seu momento">
+      <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
+
+      {atual === 'gratuito' && me?.uso && (
+        <View style={estilos.uso} accessibilityLiveRegion="polite">
+          <Text style={estilos.usoTitulo}>Seu uso no plano Gratuito</Text>
+          <Barra rotulo="Ofertas ativas" usado={me.uso.ofertasAtivas} limite={me.limites.ofertasAtivas} />
+          <Barra rotulo="Pedidos ativos" usado={me.uso.pedidosAtivos} limite={me.limites.pedidosAtivos} />
         </View>
+      )}
+
+      {/* Gratuito */}
+      <View style={estilos.cartao}>
+        <View style={estilos.cabeca}><Text style={estilos.nome}>Gratuito</Text>{selo('gratuito')}</View>
+        <Text style={estilos.resumo}>Para usar sem pagar e sem prazo</Text>
+        <Text style={estilos.preco}>R$ 0</Text>
+        <View style={{ gap: 10 }}>{gratuito(me?.regras).map((t) => <Check key={t} texto={t} />)}</View>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 18, paddingBottom: 20, gap: 10 }}>
-        {PLANOS.map((p) => <CartaoPlano key={p.id} p={p} ciclo={ciclo} aoAssinar={assinar} />)}
-      </ScrollView>
-      <View style={{ alignItems: 'center', paddingBottom: insets.bottom + 16, paddingTop: 4 }}>
-        <Text style={estilos.rodape}>Cancele quando quiser · Sem fidelidade</Text>
+
+      {/* Básico: o destaque */}
+      <View style={[estilos.cartao, estilos.destaque]}>
+        <View style={estilos.faixaOuro}><Text style={estilos.faixaOuroTexto}>MAIS ESCOLHIDO</Text></View>
+        <View style={estilos.cabeca}><Text style={[estilos.nome, { color: '#FFFFFF' }]}>Básico</Text>{selo('basico')}</View>
+        <Text style={[estilos.resumo, { color: 'rgba(255,255,255,0.75)' }]}>{emTeste ? `Você está no teste grátis do Básico: ${me.situacao.diasRestantes === 1 ? 'último dia' : `${me.situacao.diasRestantes} dias`}. Depois, continua no Gratuito.` : 'Para negociar direto'}</Text>
+        <Text style={[estilos.preco, { color: '#FFFFFF' }]}>R$ {valor}<Text style={[estilos.porMes, { color: 'rgba(255,255,255,0.75)' }]}>  por mês</Text></Text>
+        <View style={{ gap: 10 }}>{BASICO.map((t) => <Check key={t} texto={t} claro />)}</View>
+        {(atual === 'gratuito' || (atual === 'basico' && emTeste)) && <View style={estilos.painelBranco}><BlocoAssinar valor={valor} /></View>}
       </View>
-    </View>
+
+      {/* Pró */}
+      <View style={[estilos.cartao, estilos.cartaoPro]}>
+        <View style={estilos.cabeca}><Text style={estilos.nome}>Pró</Text>{atual === 'pro' ? selo('pro') : <View style={estilos.etiquetaOuro}><Text style={estilos.etiquetaOuroTexto}>Para empresas</Text></View>}</View>
+        <Text style={estilos.resumo}>Gestão de frotas para operações maiores</Text>
+        <Text style={estilos.preco}>R$ {valorPro}<Text style={estilos.porMes}>  por mês</Text></Text>
+        <View style={{ gap: 10 }}>{PRO.map((t) => <Check key={t} texto={t} />)}</View>
+        {atual === 'pro'
+          ? <Botao titulo="Abrir a gestão de frotas" aoTocar={() => router.push('/frota')} />
+          : <BlocoAssinar valor={valorPro} plano="pro" />}
+      </View>
+
+      <ResumoRegras valor={valor} />
+    </Tela>
   );
 }
 
 const estilos = StyleSheet.create({
-  topo: { paddingHorizontal: 12, paddingTop: 8 },
-  btnVoltar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  cabecalho: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 16 },
-  titulo: { fontSize: 24, color: cor.texto, fontFamily: fonte.titulo, marginBottom: 4 },
-  sublinha: { fontSize: 12, color: cor.textoSuave, fontFamily: fonte.normal },
-  toggle: { flexDirection: 'row', backgroundColor: cor.campo, borderRadius: 22, padding: 4, borderWidth: 1, borderColor: cor.borda },
-  toggleOpcao: { paddingHorizontal: 18, paddingVertical: 8, borderRadius: 18 },
-  toggleTexto: { fontSize: 12, fontFamily: fonte.forte, letterSpacing: 0.3 },
-  cartao: { width: 230, borderRadius: raio.cartao, padding: 20, position: 'relative' },
-  selo: { position: 'absolute', top: -10, right: 16, backgroundColor: cor.fundo, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, borderWidth: 1, borderColor: cor.fundo },
-  seloTexto: { color: cor.dourado, fontSize: 9, fontFamily: fonte.forte, letterSpacing: 0.8 },
-  nome: { fontSize: 11, fontFamily: fonte.forte, letterSpacing: 1.2, marginBottom: 4, marginTop: 4 },
-  subtitulo: { fontSize: 11, fontFamily: fonte.normal },
-  cifrao: { fontSize: 11, fontFamily: fonte.normal },
-  valor: { fontFamily: fonte.titulo },
-  cicloTexto: { fontSize: 10, fontFamily: fonte.normal, marginTop: 2 },
-  recurso: { fontSize: 11, fontFamily: fonte.normal, flex: 1, lineHeight: 16 },
-  botao: { paddingVertical: 12, borderRadius: raio.botao, alignItems: 'center' },
-  botaoTexto: { fontSize: 12, fontFamily: fonte.forte, letterSpacing: 0.3 },
-  rodape: { fontSize: 10, color: 'rgba(255,255,255,0.45)', fontFamily: fonte.normal },
+  cartao: { padding: 18, borderRadius: raio.cartao + 4, borderWidth: 1, borderColor: cor.borda, backgroundColor: cor.folha, gap: 12, ...sombra.suave },
+  destaque: { backgroundColor: cor.dourado, borderColor: cor.dourado, paddingTop: 30, ...sombra.forte },
+  cartaoPro: { borderColor: cor.ouro, borderWidth: 1.5 },
+  cabeca: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  nome: { fontFamily: fonte.titulo, fontSize: 22, color: cor.texto },
+  resumo: { fontFamily: fonte.normal, fontSize: 13, color: cor.textoApagado, marginTop: -6 },
+  preco: { fontFamily: fonte.titulo, fontSize: 28, color: cor.texto },
+  porMes: { fontFamily: fonte.normal, fontSize: 13 },
+  item: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  bolinha: { width: 22, height: 22, borderRadius: 11, backgroundColor: cor.verdeClaro, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  itemTexto: { flex: 1, fontFamily: fonte.normal, fontSize: 14, lineHeight: 21, color: cor.textoSuave },
+  faixaOuro: { position: 'absolute', top: 0, left: 18, backgroundColor: cor.ouro, paddingHorizontal: 12, paddingVertical: 5, borderBottomLeftRadius: 8, borderBottomRightRadius: 8 },
+  faixaOuroTexto: { fontFamily: fonte.forte, fontSize: 10, letterSpacing: 1, color: '#FFFFFF' },
+  etiquetaOuro: { backgroundColor: cor.ouroClaro, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  etiquetaOuroTexto: { fontFamily: fonte.forte, fontSize: 11, color: cor.ouro },
+  seuPlano: { backgroundColor: cor.verdeClaro, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  seuPlanoTexto: { fontFamily: fonte.forte, fontSize: 11, color: cor.verde },
+  painelBranco: { backgroundColor: cor.folha, borderRadius: raio.cartao, padding: 14, marginTop: 4 },
+  uso: { padding: 16, borderRadius: raio.cartao, backgroundColor: cor.folha, borderWidth: 1, borderColor: cor.borda, gap: 12 },
+  usoTitulo: { fontFamily: fonte.forte, fontSize: 14, color: cor.texto },
+  usoRotulo: { fontFamily: fonte.normal, fontSize: 13, color: cor.textoSuave },
+  trilho: { height: 8, borderRadius: 4, backgroundColor: cor.verdeClaro, overflow: 'hidden' },
+  enchimento: { height: 8, borderRadius: 4 },
 });

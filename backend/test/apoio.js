@@ -30,7 +30,9 @@ export async function subirApp() {
     let dados; try { dados = JSON.parse(texto); } catch { dados = texto; }
     return { status: r.status, dados, cabecalhos: r.headers };
   }
-  async function entrar(numero, perfil = 'contratante', nome = 'João Pereira') {
+  // A conta criada aqui já passou dos 7 dias de teste, ou seja, está no plano Gratuito (a maioria dos testes é sobre as regras do Gratuito).
+  // Para testar quem acabou de entrar (teste = vantagens do Básico), passe { emTeste: true }.
+  async function entrar(numero, perfil = 'contratante', nome = 'João Pereira', { emTeste = false } = {}) {
     const c = await api('POST', '/auth/codigo', { whatsapp: numero, canal: 'whatsapp' });
     assert.equal(c.status, 200, JSON.stringify(c.dados));
     const v = await api('POST', '/auth/verificar', { whatsapp: numero, codigo: c.dados._codigoTeste });
@@ -39,7 +41,9 @@ export async function subirApp() {
     assert.equal(f.status, 200, JSON.stringify(f.dados));
     const me = await api('GET', '/me', null, f.dados.token);
     assert.equal(me.status, 200, JSON.stringify(me.dados));
-    return { token: f.dados.token, id: Number(me.dados.usuario.id) };
+    const id = Number(me.dados.usuario.id);
+    if (!emTeste) await consulta('UPDATE usuarios SET teste_fim = CURRENT_DATE - 30 WHERE id = $1', [id]);
+    return { token: f.dados.token, id };
   }
   return { servidor, base, api, entrar };
 }

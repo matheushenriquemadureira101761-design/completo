@@ -3,6 +3,7 @@
 import { pool, consulta } from '../db.js';
 import { agoraLocal, lembreteDoDia, formatarDataBR, somarDias } from '../lib/datas.js';
 import { enviarMensagem } from '../services/mensagens/index.js';
+import { limparNotificacoesAntigas } from '../services/mensagens/push.js';
 import { criarLinkPagamento, primeiroNome, valorBR } from '../services/assinaturas.js';
 
 export const HORA_DOS_LEMBRETES = 9;
@@ -18,7 +19,8 @@ export async function rodarLembretes(instante = new Date()) {
       const { data: hoje, hora } = agoraLocal(u.fuso, instante);
       if (hora !== HORA_DOS_LEMBRETES) continue;
       for (const tipo of lembreteDoDia({ testeFim: u.teste_fim, vencimento: u.vencimento, origem: u.origem }, hoje)) {
-        const precisaLink = !['pesquisa_satisfacao'].includes(tipo);
+        // Os avisos do teste mandam a pessoa assinar dentro do app (pela loja), então não levam link de pagamento.
+        const precisaLink = !['pesquisa_satisfacao', 'teste_faltam_2_dias', 'teste_ultimo_dia', 'teste_terminou'].includes(tipo);
         const vars = {
           nome: primeiroNome(u.nome), valor: valorBR(), ate: formatarDataBR(u.teste_fim, false),
           data: tipo === 'cobranca_atrasada' ? formatarDataBR(somarDias(u.vencimento, 2), false)
@@ -30,6 +32,7 @@ export async function rodarLembretes(instante = new Date()) {
         if (!r.pulada) enviadas++;
       }
     }
+    await limparNotificacoesAntigas().catch(() => {});
     return { enviadas };
   } finally {
     await trava.query('SELECT pg_advisory_unlock(74201)').catch(() => {});

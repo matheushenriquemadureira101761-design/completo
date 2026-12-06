@@ -11,8 +11,18 @@ import { rotasPagamentos } from './routes/pagamentos.js';
 import { rotasWebhooks } from './routes/webhooks.js';
 import { tratarErros } from './middleware/erros.js';
 import { buscarCidades } from './lib/validacao.js';
-import { rotasAnuncios, rotasOrcamentos, rotasUsuarios } from './routes/anuncios.js';
+import { rotasAnuncios, rotasOrcamentos, rotasOperacoes, rotasUsuarios } from './routes/anuncios.js';
 import { rotasAdmin } from './routes/admin.js';
+import { rotasPerfis } from './routes/perfis.js';
+import { rotasVeiculos } from './routes/veiculos.js';
+import { rotasChat } from './routes/chat.js';
+import { pool } from './db.js';
+import { rotasNotificacoes, rotasFavoritos } from './routes/conta.js';
+import { rotasFrota } from './routes/frota.js';
+import { rotasPaginas } from './routes/paginas.js';
+import { rotasAparencia } from './routes/aparencia.js';
+import { rotasGuia } from './routes/guia.js';
+import { rotasEstrada, rotasCargas, rotasInteresses, rotasDemandas, rotasPropostasDemanda } from './routes/estrada.js';
 import { PASTA_FOTOS, CATEGORIAS, UNIDADES } from './services/anuncios.js';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -28,7 +38,7 @@ export function criarApp() {
   const guardarBruto = (req, _res, buf) => { req.corpoBruto = buf; };
   const jsonPequeno = express.json({ limit: '1mb', verify: guardarBruto });
   const jsonFotos = express.json({ limit: '5mb', verify: guardarBruto }); // só a rota de envio de foto aceita corpo maior
-  app.use((req, res, next) => (req.method === 'POST' && /^\/anuncios\/\d+\/fotos$/.test(req.path) ? jsonFotos : jsonPequeno)(req, res, next));
+  app.use((req, res, next) => (req.method === 'POST' && (/^\/(anuncios|veiculos)\/\d+\/fotos$/.test(req.path) || /^\/conversas\/\d+\/midia$/.test(req.path) || ['/me/logo', '/me/fotos'].includes(req.path) || req.path === '/me/verificacao') ? jsonFotos : jsonPequeno)(req, res, next));
   // Fotos dos anúncios podem ser exibidas por outros endereços (app, site, pré-visualização). O resto da API segue protegido.
   app.use('/fotos', (_req, res, next) => { res.set('Cross-Origin-Resource-Policy', 'cross-origin'); next(); }, express.static(PASTA_FOTOS, { maxAge: '30d', fallthrough: false }));
 
@@ -39,15 +49,32 @@ export function criarApp() {
     app.get(/^\/painel(\/.*)?$/, (_req, res) => res.sendFile(path.join(PASTA_PAINEL, 'index.html')));
   }
 
+  // Páginas públicas exigidas pelas lojas: /termos, /privacidade, /suporte e /excluir-conta.
+  app.use(rotasPaginas);
   app.get('/saude', (_req, res) => res.json({ ok: true }));
+  app.get('/pronto', async (_req, res) => { try { await pool.query('SELECT 1'); res.json({ ok: true, banco: true }); } catch { res.status(503).json({ ok: false, banco: false }); } });
   app.get('/cidades', (req, res) => res.json(buscarCidades(String(req.query.q ?? ''), 8)));
   app.use('/auth', rotasAuth);
   app.use('/me', rotasMe);
   app.use('/assinatura', rotasAssinatura);
   app.get('/categorias', (_req, res) => res.json({ categorias: CATEGORIAS, unidades: UNIDADES }));
   app.use('/anuncios', rotasAnuncios);
+  app.use('/perfis', rotasPerfis);
+  app.use('/veiculos', rotasVeiculos);
+  app.use('/conversas', rotasChat);
+  app.use('/notificacoes', rotasNotificacoes);
+  app.use('/favoritos', rotasFavoritos);
+  app.use('/frota', rotasFrota);
+  app.use('/estrada', rotasEstrada);
+  app.use('/cargas', rotasCargas);
+  app.use('/interesses', rotasInteresses);
+  app.use('/demandas', rotasDemandas);
+  app.use('/propostas-demanda', rotasPropostasDemanda);
   app.use('/orcamentos', rotasOrcamentos);
+  app.use('/operacoes', rotasOperacoes);
   app.use('/usuarios', rotasUsuarios);
+  app.use('/aparencia', rotasAparencia);
+  app.use('/guia', rotasGuia);
   app.use('/admin', rotasAdmin);
   app.use('/webhooks', rotasWebhooks);
   app.use('/', rotasPagamentos);

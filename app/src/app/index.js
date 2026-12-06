@@ -6,6 +6,8 @@ import { StatusBar } from 'expo-status-bar';
 import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
 import { obterToken, apagarToken, ehVisitante } from '../servicos/sessao';
 import { api } from '../servicos/api';
+import { aplicarAtualizacaoSeHouver } from '../servicos/atualizacao';
+import { registrarNotificacoes } from '../servicos/notificacoes';
 import { telaDaSituacao } from '../servicos/rota';
 import { Botao } from '../componentes/ui';
 import { fonte } from '../tema';
@@ -33,6 +35,7 @@ export default function Abertura() {
     inicio.current = Date.now();
     progresso.setValue(0);
     Animated.timing(progresso, { toValue: 0.85, duration: semAnimacao.current ? 0 : TEMPO_MINIMO, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    await aplicarAtualizacaoSeHouver(); // versão nova publicada no ar? baixa e reinicia (no máximo 5 s de espera)
     const token = await obterToken();
     if (!token) {
       // Sem conta: visitante tem acesso livre à Home; senão, pedimos cadastro.
@@ -42,6 +45,7 @@ export default function Abertura() {
     }
     try {
       const me = await api('/me');
+      registrarNotificacoes(); // o aviso do celular precisa ser registrado também para quem já estava logado (o código do aparelho pode mudar)
       setDestino(telaDaSituacao(me.situacao) || '/(abas)/inicio');
     } catch (e) {
       if (e.status === 401) { await apagarToken(); setDestino('/boas-vindas'); return; }

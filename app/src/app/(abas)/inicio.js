@@ -1,16 +1,20 @@
 import { useCallback, useState } from 'react';
-import { View, Text, ScrollView, Pressable, RefreshControl, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Pressable, RefreshControl, Dimensions, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import GridAcoes from '../../componentes/GridAcoes';
-import BannerRotativo from '../../componentes/BannerRotativo';
+import { Icone } from '../../componentes/icones';
+import FundoHero from '../../componentes/FundoHero';
+import { FotoAnuncio } from '../../componentes/marketplace';
 import { api } from '../../servicos/api';
+import { obterToken } from '../../servicos/sessao';
 import { telaDaSituacao } from '../../servicos/rota';
 import { tratarErroDeAcesso } from '../../servicos/erros';
 import { dataCurta } from '../../servicos/ganchos';
 import { exigirConta } from '../../servicos/gate';
-import { cor, fonte } from '../../tema';
+import { SEGMENTOS } from '../../servicos/segmentos';
+import { cor, fonte, raio, sombra } from '../../tema';
 
 const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
 const primeiroNome = (nome) => { if (!nome) return ''; return String(nome).trim().split(/\s+/)[0]; };
@@ -18,50 +22,49 @@ const primeiroNome = (nome) => { if (!nome) return ''; return String(nome).trim(
 function AvisoAssinatura({ s, aoTocar }) {
   if (!s) return null;
   let texto = null; let forte = false;
-  if (s.estado === 'teste') texto = s.diasRestantes === 1 ? `Último dia do teste grátis` : `Teste grátis · ${s.diasRestantes} dias`;
+  if (s.estado === 'teste') texto = s.diasRestantes === 1 ? `Último dia do teste do Básico` : `Teste do Básico · ${s.diasRestantes} dias`;
   if (s.estado === 'vence_hoje') { texto = 'Sua assinatura vence hoje'; forte = true; }
-  if (s.estado === 'atrasada') { texto = `Venceu · pausa em ${dataCurta(s.pausaEm)}`; forte = true; }
+  if (s.estado === 'atrasada') { texto = `Venceu · volta ao Gratuito em ${dataCurta(s.pausaEm)}`; forte = true; }
   if (!texto) return null;
   return (
     <View style={{ paddingHorizontal: 20, marginTop: -4, marginBottom: 10, alignItems: 'flex-start' }}>
       <Pressable onPress={aoTocar} style={({ pressed }) => [{
         flexDirection: 'row', alignItems: 'center', gap: 8,
-        backgroundColor: forte ? 'rgba(253,184,19,0.12)' : 'rgba(255,255,255,0.06)',
-        borderWidth: 1, borderColor: forte ? 'rgba(253,184,19,0.4)' : cor.borda,
+        backgroundColor: forte ? '#F3F6F2' : '#FFFFFF',
+        borderWidth: 1, borderColor: cor.borda,
         paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999,
       }, pressed && { opacity: 0.85 }]}>
-        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: forte ? cor.dourado : cor.ok }} />
-        <Text style={{ fontFamily: fonte.media, fontSize: 11, color: forte ? cor.dourado : cor.textoSuave, letterSpacing: 0.3 }}>{texto}</Text>
+        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: forte ? cor.verde : cor.ok }} />
+        <Text style={{ fontFamily: fonte.media, fontSize: 11, color: forte ? cor.verde : cor.textoSuave, letterSpacing: 0.3 }}>{texto}</Text>
       </Pressable>
     </View>
   );
 }
 
-// Empresas de exemplo renderizadas enquanto o backend não responde (modo demonstração).
-// Nenhuma chave, URL ou credencial exposta. Dados fictícios apenas para apresentação visual.
-const EMPRESAS_EXEMPLO = [
-  { id: 'a1', nome: 'Agro Center',       chamada: 'Linha completa de tratores com condições especiais', cidade: 'Nova Xavantina — MT', distanciaKm: 12, avaliacao: 4.8, totalAval: 120, patrocinado: true,  tom: '#1E4A2C', tomMedio: '#14361F' },
-  { id: 'a2', nome: 'Transportes Vale',  chamada: 'Fretes agro para todo o Centro-Oeste',               cidade: 'Água Boa — MT',       distanciaKm: 24, avaliacao: 4.9, totalAval: 86,  patrocinado: false, tom: '#2A4A3A', tomMedio: '#1F3D2B' },
-  { id: 'a3', nome: 'Oficina do Campo',  chamada: 'Manutenção especializada em implementos',             cidade: 'Canarana — MT',       distanciaKm: 38, avaliacao: 4.6, totalAval: 54,  patrocinado: false, tom: '#1F4530', tomMedio: '#14361F' },
-];
-
 export default function Inicio() {
   const insets = useSafeAreaInsets();
   const [usuario, setUsuario] = useState(null);
   const [situacao, setSituacao] = useState(null);
-  const [empresas] = useState(EMPRESAS_EXEMPLO);
   const [erro, setErro] = useState(null);
   const [atualizando, setAtualizando] = useState(false);
+  const [avisos, setAvisos] = useState(0);
+  const [rotaDestaque, setRotaDestaque] = useState(null);
+  const [visitante, setVisitante] = useState(false);
 
   const carregar = useCallback(async () => {
     setErro(null);
+    // Sem conta (visitante): não há perfil, avisos nem rota; só navegação.
+    if (!(await obterToken())) { setUsuario(null); setSituacao(null); setVisitante(true); return; }
+    setVisitante(false);
     try {
       const r = await api('/me');
       setUsuario(r?.usuario || null);
+      api('/estrada').then((x) => setRotaDestaque(x?.itens?.[0] ?? null)).catch(() => {});
+      api('/notificacoes/nao-lidas').then((x) => setAvisos(x?.naoLidas ?? 0)).catch(() => {});
       setSituacao(r?.situacao || null);
       const destino = telaDaSituacao(r?.situacao);
       if (destino) { router.replace(destino); return; }
-    } catch (e) { if (!tratarErroDeAcesso(e)) setErro(e.message); }
+    } catch (e) { if (!(await tratarErroDeAcesso(e))) setErro(e.message); }
   }, []);
 
   useFocusEffect(useCallback(() => { carregar(); }, [carregar]));
@@ -79,31 +82,157 @@ export default function Inicio() {
     router.push({ pathname: '/(abas)/anunciar', params: { categoria: a.titulo.toLowerCase() } });
   }
 
-  function abrirEmpresa(e) {
-    router.push({ pathname: '/empresa/[id]', params: { id: String(e.id) } });
-  }
-
   const nome = primeiroNome(usuario?.nome);
 
   return (
-    <View style={{ flex: 1, backgroundColor: cor.fundo, paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: cor.fundo }}>
       <StatusBar style="light" />
-      <ScrollView refreshControl={<RefreshControl refreshing={atualizando} onRefresh={puxar} tintColor={cor.dourado} />} contentContainerStyle={{ paddingBottom: 24 }}>
-        <View style={estilos.cabecalho}>
-          <Text style={estilos.saudacao}>{saudacao()}{nome ? `, ${nome}` : ''}</Text>
-          <Text style={estilos.sublinha}>O que você precisa resolver hoje?</Text>
+      <ScrollView refreshControl={<RefreshControl refreshing={atualizando} onRefresh={puxar} tintColor={cor.verde} />} contentContainerStyle={{ paddingBottom: 28 }}>
+        <View style={[estilos.hero, { paddingTop: insets.top + 12 }]}>
+          <FundoHero />
+          <View style={estilos.marcaLinha}>
+            <View style={estilos.marcaSinal}><Text style={estilos.marcaLetra}>A</Text></View>
+            <Text style={estilos.marca}>AGROVINC</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={avisos ? `Avisos, ${avisos} não lidos` : 'Avisos'} onPress={() => router.push('/notificacoes')} style={[estilos.perfil, { marginLeft: 'auto', marginRight: 8 }]}>
+              <Icone nome="sino" cor="#FFFFFF" t={19} />
+              {avisos > 0 ? <View style={estilos.contador}><Text style={estilos.contadorTexto}>{avisos > 9 ? '9+' : avisos}</Text></View> : <View />}
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Minha conta" onPress={() => router.push('/(abas)/conta')} style={estilos.perfil}>
+              <Icone nome="conta" cor="#FFFFFF" t={20} />
+            </Pressable>
+          </View>
+          <Text style={estilos.saudacao}>{nome || visitante ? `${saudacao()},\n${nome || 'visitante'}` : saudacao()}</Text>
+          <Text style={estilos.sublinha}>O que você precisa ou oferece hoje?</Text>
         </View>
+
+        <Pressable onPress={() => router.push('/(abas)/buscar')} style={estilos.pesquisa} accessibilityRole="button" accessibilityLabel="Pesquisar tudo">
+          <Icone nome="buscar" cor={cor.verde} t={20} />
+          <Text style={estilos.pesquisaTexto}>Pesquisar fretes, máquinas, serviços…</Text>
+        </Pressable>
+
         <AvisoAssinatura s={situacao} aoTocar={() => router.push('/planos')} />
+        {visitante && (
+          <Pressable onPress={() => router.push('/entrada')} accessibilityRole="button" style={estilos.convite}>
+            <View style={{ flex: 1 }}>
+              <Text style={estilos.conviteTitulo}>Crie sua conta grátis</Text>
+              <Text style={estilos.conviteSub}>Para conversar, pedir orçamento e anunciar. Leva 1 minuto, pelo WhatsApp.</Text>
+            </View>
+            <Text style={estilos.conviteSeta}>›</Text>
+          </Pressable>
+        )}
+
+        <View style={estilos.segmentos}>
+          {SEGMENTOS.filter((s) => s.valor !== 'tudo').map((s) => (
+            <Pressable key={s.valor} accessibilityRole="button" accessibilityLabel={`${s.nome}. ${s.resumo}`}
+              onPress={() => router.push({ pathname: '/(abas)/buscar', params: { segmento: s.valor } })}
+              style={({ pressed }) => [estilos.segmento, pressed && { opacity: 0.85 }]}>
+              <View style={[estilos.segmentoIcone, { backgroundColor: s.valor === 'agronegocio' ? cor.ouroClaro : cor.verdeClaro }]}><Icone nome={s.icone} cor={cor.dourado} t={24} /></View>
+              <Text style={estilos.segmentoNome}>{s.nome}</Text>
+              <Text style={estilos.segmentoResumo} numberOfLines={2}>{s.resumo}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Pressable accessibilityRole="button" onPress={() => router.push('/preciso')} style={({ pressed }) => [estilos.precisoCard, pressed && { opacity: 0.9 }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={estilos.precisoTitulo}>Preciso de uma máquina ou serviço</Text>
+            <Text style={estilos.precisoSub}>Conte o que precisa e quem tem responde com um valor.</Text>
+          </View>
+          <Text style={estilos.precisoSeta}>›</Text>
+        </Pressable>
+
+        <View style={estilos.atalhos}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/estrada')} style={({ pressed }) => [estilos.atalho, pressed && { opacity: 0.85 }]}>
+            <Icone nome="rota" cor={cor.verde} t={20} />
+            <View style={{ flex: 1 }}><Text style={estilos.atalhoTexto}>Na Estrada</Text><Text style={estilos.atalhoSub}>Publique sua rota</Text></View>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/cargas')} style={({ pressed }) => [estilos.atalho, pressed && { opacity: 0.85 }]}>
+            <Icone nome="fretes" cor={cor.verde} t={20} />
+            <View style={{ flex: 1 }}><Text style={estilos.atalhoTexto}>Minhas cargas</Text><Text style={estilos.atalhoSub}>Receba ofertas</Text></View>
+          </Pressable>
+        </View>
+
+        <Pressable accessibilityRole="button" onPress={() => router.push('/calculadora-frete')} style={({ pressed }) => [estilos.atalho, { marginTop: 12, marginHorizontal: 20 }, pressed && { opacity: 0.85 }]}>
+          <Icone nome="fretes" cor={cor.verde} t={20} />
+          <View style={{ flex: 1 }}><Text style={estilos.atalhoTexto}>Calculadora de frete</Text><Text style={estilos.atalhoSub}>Quanto cobrar pela viagem</Text></View>
+        </Pressable>
+
+        <Pressable accessibilityRole="button" onPress={() => router.push('/guia')} style={({ pressed }) => [estilos.atalho, { marginTop: 12, marginHorizontal: 20 }, pressed && { opacity: 0.85 }]}>
+          <Icone nome="servicos" cor={cor.verde} t={20} />
+          <View style={{ flex: 1 }}><Text style={estilos.atalhoTexto}>Guia da região</Text><Text style={estilos.atalhoSub}>Oficinas, drones, aviação, guincho e mais</Text></View>
+        </Pressable>
+
+        {rotaDestaque && (<>
+          <View style={estilos.secaoLinha}>
+            <Text style={estilos.tituloSecao}>Na estrada agora</Text>
+            <Pressable onPress={() => router.push('/estrada')} accessibilityRole="button" hitSlop={8}><Text style={estilos.verTodos}>Ver todos</Text></Pressable>
+          </View>
+          <Pressable onPress={() => router.push('/estrada')} accessibilityRole="button" style={({ pressed }) => [estilos.cartaoRota, pressed && { opacity: 0.9 }]}>
+            <View>
+              <FotoAnuncio url={rotaDestaque.foto} categoria="fretes" largura={LARGURA_CARTAO} altura={120} raio={0} />
+              <View style={estilos.selaRota}><Icone nome="rota" cor={cor.dourado} t={13} /><Text style={estilos.selaRotaTexto} numberOfLines={1}>{rotaDestaque.origem.split(' - ')[0]} → {rotaDestaque.destino.split(' - ')[0]}</Text></View>
+            </View>
+            <View style={estilos.rotaRodape}>
+              <View style={estilos.rotaAvatar}><Text style={estilos.rotaAvatarLetra}>{(rotaDestaque.motorista?.linha ?? 'M')[0]}</Text></View>
+              <View style={{ flex: 1 }}>
+                <Text style={estilos.rotaNome} numberOfLines={1}>{rotaDestaque.motorista?.linha?.split(' — ')[0]} · {rotaDestaque.veiculo?.marcaModelo ?? 'Veículo'}</Text>
+                <Text style={estilos.rotaSub}>Sai {dataCurta(rotaDestaque.saida)} · aceita desvio de {rotaDestaque.desvioKm} km</Text>
+              </View>
+              {rotaDestaque.motorista?.nota != null ? <Text style={estilos.rotaNota}>★ {String(rotaDestaque.motorista.nota).replace('.', ',')}</Text> : null}
+            </View>
+          </Pressable>
+        </>)}
+
+        <View style={estilos.secaoLinha}><Text style={estilos.tituloSecao}>Explore por categoria</Text></View>
         <GridAcoes aoTocar={abrirAcao} />
-        <BannerRotativo empresas={empresas} aoTocar={abrirEmpresa} />
         {erro ? <View style={{ padding: 16 }}><Text style={{ color: cor.erro, fontFamily: fonte.normal, fontSize: 13 }}>{erro}</Text></View> : null}
       </ScrollView>
     </View>
   );
 }
 
+const LARGURA_CARTAO = Math.min(Dimensions.get('window').width - 40, 560);
+
 const estilos = StyleSheet.create({
-  cabecalho: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 20 },
-  saudacao: { fontSize: 24, color: cor.texto, fontFamily: fonte.titulo, marginBottom: 4 },
-  sublinha: { fontSize: 13, color: cor.textoSuave, fontFamily: fonte.normal },
+  hero: { paddingHorizontal: 20, paddingBottom: 64, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden', backgroundColor: cor.dourado },
+  marcaLinha: { flexDirection: 'row', alignItems: 'center', marginBottom: 26 },
+  marcaSinal: { width: 36, height: 36, borderRadius: 11, backgroundColor: cor.ouro, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  marcaLetra: { color: '#2B2209', fontFamily: fonte.tituloForte, fontSize: 20 },
+  marca: { color: '#FFFFFF', fontFamily: fonte.forte, fontSize: 13, letterSpacing: 2.2 },
+  perfil: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  contador: { position: 'absolute', top: 8, right: 9, minWidth: 10, height: 10, borderRadius: 5, backgroundColor: cor.ouro },
+  contadorTexto: { fontSize: 0 },
+  saudacao: { fontSize: 32, lineHeight: 36, color: '#FFFFFF', fontFamily: fonte.titulo, letterSpacing: -0.5 },
+  sublinha: { fontSize: 14, color: 'rgba(255,255,255,0.78)', fontFamily: fonte.normal, marginTop: 10 },
+  pesquisa: { minHeight: 56, marginTop: -28, marginHorizontal: 20, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 16, ...sombra.forte },
+  pesquisaTexto: { flex: 1, color: cor.textoApagado, fontFamily: fonte.normal, fontSize: 14 },
+  convite: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, marginHorizontal: 20, padding: 14, borderRadius: 18, backgroundColor: cor.ouroClaro, borderWidth: 1, borderColor: cor.ouro },
+  conviteTitulo: { fontFamily: fonte.forte, fontSize: 14, color: cor.ouroEscuro },
+  conviteSub: { fontFamily: fonte.normal, fontSize: 12, lineHeight: 17, color: cor.ouroEscuro, marginTop: 2 },
+  conviteSeta: { fontFamily: fonte.forte, fontSize: 24, color: cor.ouroEscuro },
+  segmentos: { flexDirection: 'row', gap: 12, marginTop: 18, paddingHorizontal: 20 },
+  segmento: { flex: 1, minHeight: 138, padding: 16, backgroundColor: cor.folha, borderRadius: raio.cartao, borderWidth: 1, borderColor: cor.borda, ...sombra.suave },
+  segmentoIcone: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  segmentoNome: { fontFamily: fonte.forte, fontSize: 15, color: cor.texto, marginTop: 14 },
+  segmentoResumo: { fontFamily: fonte.normal, fontSize: 12, lineHeight: 17, color: cor.textoApagado, marginTop: 4 },
+  precisoCard: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, marginHorizontal: 20, padding: 16, borderRadius: 18, backgroundColor: cor.dourado },
+  precisoTitulo: { fontFamily: fonte.forte, fontSize: 15, color: '#FFFFFF' },
+  precisoSub: { fontFamily: fonte.normal, fontSize: 12, lineHeight: 17, color: 'rgba(255,255,255,0.8)', marginTop: 3 },
+  precisoSeta: { fontFamily: fonte.forte, fontSize: 26, color: cor.ouro },
+  atalhos: { flexDirection: 'row', gap: 12, marginTop: 12, paddingHorizontal: 20 },
+  atalho: { flex: 1, minHeight: 60, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 18, backgroundColor: cor.verdeClaro, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  atalhoTexto: { fontFamily: fonte.forte, fontSize: 13, color: cor.dourado },
+  atalhoSub: { fontFamily: fonte.normal, fontSize: 11, color: cor.textoSuave, marginTop: 1 },
+  secaoLinha: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 20, marginTop: 26, marginBottom: 12 },
+  tituloSecao: { color: cor.texto, fontFamily: fonte.titulo, fontSize: 21, letterSpacing: -0.3 },
+  verTodos: { color: cor.dourado, fontFamily: fonte.forte, fontSize: 13 },
+  cartaoRota: { marginHorizontal: 20, borderRadius: raio.cartao, backgroundColor: cor.folha, borderWidth: 1, borderColor: cor.borda, overflow: 'hidden', ...sombra.suave },
+  selaRota: { position: 'absolute', left: 12, top: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, maxWidth: '80%' },
+  selaRotaTexto: { fontFamily: fonte.forte, fontSize: 12, color: cor.dourado },
+  rotaRodape: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },
+  rotaAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: cor.verdeClaro, alignItems: 'center', justifyContent: 'center' },
+  rotaAvatarLetra: { fontFamily: fonte.tituloForte, fontSize: 17, color: cor.dourado },
+  rotaNome: { fontFamily: fonte.forte, fontSize: 13, color: cor.texto },
+  rotaSub: { fontFamily: fonte.normal, fontSize: 12, color: cor.textoApagado, marginTop: 2 },
+  rotaNota: { fontFamily: fonte.forte, fontSize: 13, color: cor.ouro },
 });

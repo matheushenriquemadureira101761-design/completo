@@ -4,8 +4,11 @@ import { agoraLocal, situacaoAcesso, novoVencimento, formatarDataBR } from '../l
 import { gerarToken, resumo } from '../lib/seguranca.js';
 import { ErroApp } from '../lib/erros.js';
 import { enviarMensagem } from './mensagens/index.js';
+import { planoDaSituacao } from '../lib/planos.js';
+import { regras } from './regras.js';
 
 export const valorBR = () => (config.assinatura.valorCentavos / 100).toFixed(2).replace('.', ',');
+export const valorProBR = () => (config.assinatura.valorProCentavos / 100).toFixed(2).replace('.', ',');
 export const primeiroNome = (nome) => String(nome).trim().split(/\s+/)[0];
 
 export async function assinaturaDe(usuarioId, db = { query: consulta }) {
@@ -18,6 +21,18 @@ export async function situacaoDo(usuario, instante = new Date()) {
   const hoje = agoraLocal(usuario.fuso, instante).data;
   const s = situacaoAcesso({ testeFim: usuario.teste_fim, vencimento: a?.vencimento ?? null }, hoje);
   return { ...s, hoje, origem: a?.origem ?? null, metodo: a?.metodo ?? null, valor: valorBR() };
+}
+
+/** Plano atual da pessoa (gratuito, basico ou pro), decidido aqui no servidor. */
+export async function planoDo(usuario, instante = new Date()) {
+  const situacao = await situacaoDo(usuario, instante);
+  // Pró: liberado pela equipe até uma data (ainda não há compra do Pró no app).
+  if (usuario.pro_ate && usuario.pro_ate >= situacao.hoje) return 'pro';
+  const r = await regras();
+  // Básico de cortesia (dado pela equipe a uma pessoa) ou promoção para todos, até uma data.
+  if (usuario.basico_ate && usuario.basico_ate >= situacao.hoje) return 'basico';
+  if (r.basicoParaTodosAte && r.basicoParaTodosAte >= situacao.hoje) return 'basico';
+  return planoDaSituacao(situacao, r);
 }
 
 /** Link pessoal de pagamento (vai pelo WhatsApp/e-mail; nunca aparece no app). */

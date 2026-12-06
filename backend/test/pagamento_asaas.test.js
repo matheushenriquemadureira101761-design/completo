@@ -70,7 +70,7 @@ test('Pix: CPF conferido, cobrança no Asaas, mesma cobrança se tocar de novo',
   assert.deepEqual({ cpf: cliente.cpfCnpj, celular: cliente.mobilePhone, aviso: cliente.notificationDisabled }, { cpf: '52998224725', celular: '66999993001', aviso: true });
   const cob = estado.pagamentos[p.dados.cobranca];
   assert.equal(cob.billingType, 'PIX');
-  assert.equal(cob.value, 29.9);
+  assert.equal(cob.value, 44.9);
   assert.match(cob.dueDate, /^\d{4}-\d{2}-\d{2}$/);
   const de_novo = await app.api('POST', `/ativar/${link}/pix`, { documento: CPF_VALIDO });
   assert.equal(de_novo.dados.cobranca, p.dados.cobranca, 'não cria outro Pix');
@@ -78,13 +78,13 @@ test('Pix: CPF conferido, cobrança no Asaas, mesma cobrança se tocar de novo',
   assert.equal((await app.api('GET', `/ativar/${link}/cobranca/${p.dados.cobranca}`)).dados.status, 'pendente');
 
   assert.equal((await app.api('POST', '/pagamentos/asaas', { event: 'PAYMENT_RECEIVED', payment: { id: p.dados.cobranca } }, null, { 'asaas-access-token': 'errado' })).status, 401);
-  const r = await aviso('PAYMENT_RECEIVED', { id: p.dados.cobranca, customer: Object.keys(estado.clientes)[0], billingType: 'PIX', value: 29.9 });
+  const r = await aviso('PAYMENT_RECEIVED', { id: p.dados.cobranca, customer: Object.keys(estado.clientes)[0], billingType: 'PIX', value: 44.9 });
   assert.equal(r.status, 200, JSON.stringify(r.dados));
   assert.match(r.dados.vencimento, /^\d{4}-\d{2}-\d{2}$/);
   const a = await assinatura(joao.id);
   assert.deepEqual([a.origem, a.metodo, a.id_externo], ['site', 'pix', null]);
   assert.equal((await app.api('GET', `/ativar/${link}/cobranca/${p.dados.cobranca}`)).dados.status, 'paga', 'a página vê o pagamento mesmo com o link já usado');
-  assert.equal((await aviso('PAYMENT_CONFIRMED', { id: p.dados.cobranca, billingType: 'PIX', value: 29.9 })).dados.repetido, true, 'aviso repetido não conta duas vezes');
+  assert.equal((await aviso('PAYMENT_CONFIRMED', { id: p.dados.cobranca, billingType: 'PIX', value: 44.9 })).dados.repetido, true, 'aviso repetido não conta duas vezes');
   assert.equal((await consulta(`SELECT COUNT(*)::int n FROM pagamentos WHERE usuario_id = $1`, [joao.id])).rows[0].n, 1);
   const recibo = (await consulta(`SELECT tipo FROM mensagens WHERE usuario_id = $1 AND tipo = 'recibo_pix'`, [joao.id])).rows;
   assert.equal(recibo.length, 1);
@@ -97,11 +97,11 @@ test('cartão: assinatura no Asaas, página segura, renovação automática e tr
   assert.equal(c.status, 200, JSON.stringify(c.dados));
   const sub = c.dados.cobranca;
   assert.match(c.dados.url, /^https:\/\/www\.asaas\.com\/i\/pay_\d+$/);
-  assert.deepEqual([estado.assinaturas[sub].billingType, estado.assinaturas[sub].cycle, estado.assinaturas[sub].value], ['CREDIT_CARD', 'MONTHLY', 29.9]);
+  assert.deepEqual([estado.assinaturas[sub].billingType, estado.assinaturas[sub].cycle, estado.assinaturas[sub].value], ['CREDIT_CARD', 'MONTHLY', 44.9]);
   assert.equal((await app.api('POST', `/ativar/${link}/cartao`, { documento: '11222333000181' })).dados.cobranca, sub, 'mesma página, sem assinatura repetida');
 
   const primeira = estado.assinaturas[sub].primeira;
-  assert.equal((await aviso('PAYMENT_CONFIRMED', { id: primeira, subscription: sub, billingType: 'CREDIT_CARD', value: 29.9, creditCard: { creditCardNumber: '4242' } })).status, 200);
+  assert.equal((await aviso('PAYMENT_CONFIRMED', { id: primeira, subscription: sub, billingType: 'CREDIT_CARD', value: 44.9, creditCard: { creditCardNumber: '4242' } })).status, 200);
   let a = await assinatura(ana.id);
   assert.deepEqual([a.metodo, a.id_externo], ['cartao', sub]);
   const venc1 = a.vencimento;
@@ -109,7 +109,7 @@ test('cartão: assinatura no Asaas, página segura, renovação automática e tr
   assert.equal(recibo, 1);
 
   // mês seguinte: o Asaas cobra sozinho e avisa (cobrança nova da mesma assinatura)
-  assert.equal((await aviso('PAYMENT_CONFIRMED', { id: 'pay_renova_1', subscription: sub, billingType: 'CREDIT_CARD', value: 29.9, creditCard: { creditCardNumber: '4242' } })).status, 200);
+  assert.equal((await aviso('PAYMENT_CONFIRMED', { id: 'pay_renova_1', subscription: sub, billingType: 'CREDIT_CARD', value: 44.9, creditCard: { creditCardNumber: '4242' } })).status, 200);
   a = await assinatura(ana.id);
   assert.ok(a.vencimento > venc1, 'vencimento andou um mês');
   assert.equal(estado.assinaturas[sub].ativa, true);
@@ -121,7 +121,7 @@ test('cartão: assinatura no Asaas, página segura, renovação automática e tr
   // a pessoa paga com Pix: a assinatura do cartão é cancelada (não paga duas vezes)
   link = await criarLinkPagamento(ana.id);
   const p = await app.api('POST', `/ativar/${link}/pix`, { documento: '11222333000181' });
-  assert.equal((await aviso('PAYMENT_RECEIVED', { id: p.dados.cobranca, billingType: 'PIX', value: 29.9 })).status, 200);
+  assert.equal((await aviso('PAYMENT_RECEIVED', { id: p.dados.cobranca, billingType: 'PIX', value: 44.9 })).status, 200);
   assert.equal(estado.assinaturas[sub].ativa, false);
   a = await assinatura(ana.id);
   assert.deepEqual([a.metodo, a.id_externo], ['pix', null]);
@@ -143,7 +143,7 @@ test('excluir conta cancela o cartão; se o Asaas falhar, a conta fica (para nã
   const link = await criarLinkPagamento(z.id);
   const c = await app.api('POST', `/ativar/${link}/cartao`, { documento: CPF_VALIDO });
   const sub = c.dados.cobranca;
-  await aviso('PAYMENT_CONFIRMED', { id: estado.assinaturas[sub].primeira, subscription: sub, billingType: 'CREDIT_CARD', value: 29.9, creditCard: { creditCardNumber: '1111' } });
+  await aviso('PAYMENT_CONFIRMED', { id: estado.assinaturas[sub].primeira, subscription: sub, billingType: 'CREDIT_CARD', value: 44.9, creditCard: { creditCardNumber: '1111' } });
   estado.falharCancelamento = true;
   const falhou = await app.api('DELETE', '/me', null, z.token);
   assert.equal(falhou.status, 502);

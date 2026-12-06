@@ -37,7 +37,7 @@ export default function MeusAnuncios() {
       {lista?.map((a) => (
         <View key={a.id} style={estilos.cartao}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            <FotoAnuncio url={a.foto} categoria={a.categoria} largura={72} altura={72} />
+            <FotoAnuncio url={a.foto} categoria={a.categoria} titulo={a.titulo} largura={72} altura={72} />
             <View style={{ flex: 1, gap: 3 }}>
               <Text style={{ fontFamily: fonte.forte, fontSize: 15, color: cor.texto }} onPress={() => router.push(`/anuncio/${a.id}`)}>{a.titulo}</Text>
               <Text style={{ fontFamily: fonte.normal, fontSize: 13, color: cor.textoApagado }}>{a.preco}{a.unidade} · {a.cidade}</Text>

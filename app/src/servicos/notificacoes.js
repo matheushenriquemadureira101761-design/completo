@@ -3,6 +3,8 @@ import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import { api } from './api';
+import { router } from 'expo-router';
+import { destinoDoAviso } from './avisos';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
@@ -13,7 +15,7 @@ export async function registrarNotificacoes() {
   try {
     if (!Device.isDevice) return null;
     if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', { name: 'Avisos', importance: Notifications.AndroidImportance.DEFAULT });
+      await Notifications.setNotificationChannelAsync('default', { name: 'Avisos', importance: Notifications.AndroidImportance.HIGH });
     }
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') ({ status } = await Notifications.requestPermissionsAsync());
@@ -28,3 +30,10 @@ export async function registrarNotificacoes() {
     return null; // aviso no celular é um extra: se falhar, o app segue normal
   }
 }
+
+// Tocar no aviso do celular (app aberto, em segundo plano ou fechado) abre a tela certa.
+Notifications.addNotificationResponseReceivedListener((resposta) => {
+  const d = resposta?.notification?.request?.content?.data ?? {};
+  const destino = destinoDoAviso({ tipo: d.tipo, dados: d });
+  if (destino) setTimeout(() => router.push(destino), 300);
+});

@@ -36,10 +36,19 @@ async function conta(numero, perfil, nome, cidade = 'Nova Xavantina', uf = 'MT')
   const v = await api('POST', '/auth/verificar', { whatsapp: numero, codigo: c.dados._codigoTeste });
   const f = await api('POST', '/auth/concluir', { passe: v.dados.passe, perfil, nome, cidade, uf, aceiteTermos: true });
   assert.equal(f.status, 200, JSON.stringify(f.dados));
+  // A conta criada aqui já passou dos 7 dias de teste (plano Gratuito). O teste de quem acabou de entrar fica em revisao_geral.test.js.
+  const me = await api('GET', '/me', null, f.dados.token);
+  await consulta('UPDATE usuarios SET teste_fim = CURRENT_DATE - 30 WHERE id = $1', [me.dados.usuario.id]);
   return f.dados.token;
 }
 const anuncio = (extra) => ({ categoria: 'maquinas', titulo: 'Trator 110 cv 4x4 com operador', descricao: 'Revisado, pneus novos.', precoCentavos: 18000, unidade: 'hora', caracteristicas: ['110 cv', '4x4', 'Com operador'], cidade: 'Água Boa', uf: 'MT', raioKm: 100, ...extra });
 let tForn, tCont, idTrator;
+// Assinatura paga em dia = Plano Básico (libera o WhatsApp). Quem está só no teste grátis é do plano Gratuito.
+async function assinar(numeroSoDigitos) {
+  await consulta(`INSERT INTO assinaturas (usuario_id, origem, metodo, dia_cobranca, vencimento)
+    SELECT id, 'site', 'pix', 1, CURRENT_DATE + 30 FROM usuarios WHERE whatsapp = $1
+    ON CONFLICT (usuario_id) DO UPDATE SET vencimento = CURRENT_DATE + 30`, [numeroSoDigitos]);
+}
 
 test('distâncias reais entre cidades da região', () => {
   const ab = distanciaKm('Nova Xavantina', 'MT', 'Água Boa', 'MT');
@@ -53,6 +62,7 @@ test('distâncias reais entre cidades da região', () => {
 test('fornecedor publica; validações barram dados errados', async () => {
   tForn = await conta('(66) 98888-1111', 'fornecedor', 'José Locações Agrícolas');
   tCont = await conta('(66) 98888-2222', 'contratante', 'João Pereira');
+  await assinar('5566988881111'); // o fornecedor publica vários anúncios: o plano Gratuito só permite 3 ofertas ativas
   assert.match((await api('POST', '/anuncios', anuncio({ titulo: 'Tr' }), tForn)).dados.erro, /pelo menos 5 letras/);
   assert.match((await api('POST', '/anuncios', anuncio({ unidade: null }), tForn)).dados.erro, /por hora, hectare/);
   assert.match((await api('POST', '/anuncios', anuncio({ cidade: 'Cidade Inventada' }), tForn)).dados.erro, /cidade/);
@@ -152,7 +162,15 @@ test('pedido de orçamento: avisa o fornecedor no WhatsApp, sem repetir no mesmo
   assert.equal(rec[0].outroNome, 'João Pereira');
   const idJoao = Number((await consulta("SELECT id FROM usuarios WHERE whatsapp = '5566988882222'")).rows[0].id);
   assert.equal(rec[0].outroId, idJoao, 'o pedido traz quem pediu, para poder bloquear');
-  assert.match(rec[0].whatsapp, /^https:\/\/wa\.me\/5566988882222\?text=/);
+  assert.match(rec[0].whatsapp, /^https:\/\/wa\.me\/5566988882222\?text=/, 'Plano Básico recebe o WhatsApp de quem pediu');
+  await consulta("UPDATE assinaturas SET vencimento = CURRENT_DATE - 30 WHERE usuario_id = (SELECT id FROM usuarios WHERE whatsapp = '5566988881111')"); // volta ao Gratuito
+  const recGratis = (await api('GET', '/orcamentos?papel=recebidos', null, tForn)).dados;
+  assert.equal(recGratis[0].whatsapp, null, 'plano Gratuito não recebe o WhatsApp de quem pediu');
+  assert.equal(recGratis[0].whatsappLiberado, false);
+  await assinar('5566988881111'); // de novo no Plano Básico
+  const recPago = (await api('GET', '/orcamentos?papel=recebidos', null, tForn)).dados;
+  assert.equal(recPago[0].whatsappLiberado, true);
+  assert.match(recPago[0].whatsapp, /^https:\/\/wa\.me\/5566988882222\?text=/);
   const env = (await api('GET', '/orcamentos?papel=enviados', null, tCont)).dados;
   assert.equal(env[0].statusNome, 'Enviado');
   assert.equal(env[0].whatsapp, null);
@@ -161,6 +179,13 @@ test('pedido de orçamento: avisa o fornecedor no WhatsApp, sem repetir no mesmo
 });
 
 test('contato pelo WhatsApp: o número só sai quando a pessoa pede, e fica registrado', async () => {
+  // Plano Gratuito: o servidor recusa (não basta esconder o botão) e nada é registrado.
+  const barrado = await api('POST', `/anuncios/${idTrator}/contato`, null, tCont);
+  assert.equal(barrado.status, 403);
+  assert.equal(barrado.dados.codigo, 'plano_whatsapp');
+  assert.equal(JSON.stringify(barrado.dados).includes('wa.me'), false);
+  assert.equal((await consulta('SELECT COUNT(*)::int AS n FROM contatos')).rows[0].n, 0);
+  await assinar('5566988882222'); // contratante passa para o Plano Básico
   const r = await api('POST', `/anuncios/${idTrator}/contato`, null, tCont);
   assert.match(r.dados.link, /^https:\/\/wa\.me\/5566988881111\?text=Ol%C3%A1/);
   assert.equal((await consulta('SELECT COUNT(*)::int AS n FROM contatos')).rows[0].n, 1);
@@ -175,11 +200,14 @@ test('contratante que anuncia ganha o perfil de fornecedor; meus anúncios', asy
   assert.equal(meus.find((a) => a.id === idTrator).pedidos, 1);
 });
 
-test('acesso pausado: não vê anúncios, mas ainda gerencia os seus', async () => {
-  await consulta("UPDATE usuarios SET teste_fim = CURRENT_DATE - 10 WHERE whatsapp = '5566988881111'");
+test('Gratuito é para sempre: assinatura vencida só tira as vantagens do Básico, o app continua funcionando', async () => {
+  // O fornecedor assinou mais acima (Plano Básico): a assinatura venceu há muito tempo e o teste já tinha acabado.
+  await consulta("UPDATE assinaturas SET vencimento = CURRENT_DATE - 30 WHERE usuario_id = (SELECT id FROM usuarios WHERE whatsapp = '5566988881111')");
+  const me = await api('GET', '/me', null, tForn);
+  assert.equal(me.dados.situacao.estado, 'pausada');
+  assert.equal(me.dados.plano, 'gratuito', 'volta ao Gratuito');
   const r = await api('GET', '/anuncios', null, tForn);
-  assert.equal(r.status, 403);
-  assert.equal(r.dados.codigo, 'acesso_pausado');
+  assert.equal(r.status, 200, 'continua vendo os anúncios');
   assert.equal((await api('GET', '/anuncios/meus', null, tForn)).status, 200);
   assert.equal((await api('PATCH', `/anuncios/${idTrator}/status`, { status: 'pausado' }, tForn)).status, 200);
 });

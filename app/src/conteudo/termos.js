@@ -1,4 +1,4 @@
-// Gerado a partir do documento oficial (Termos de Uso e Política de Privacidade, versão 1.3).
+// Gerado a partir do documento oficial (Termos de Uso e Política de Privacidade, versão 1.4).
 export const TERMOS = [
 {
 "t": "h1",
@@ -18,7 +18,7 @@ export const TERMOS = [
 },
 {
 "t": "p",
-"x": "A AGROVINC é um marketplace digital que conecta pessoas físicas e jurídicas que oferecem máquinas agrícolas, implementos, fretes e serviços rurais (\"Fornecedores\") a produtores e demais interessados em contratar esses itens (\"Contratantes\"). A AGROVINC atua exclusivamente como intermediária tecnológica, facilitando o contato e a negociação entre as partes."
+"x": "A AGROVINC é um marketplace digital que conecta pessoas físicas e jurídicas que oferecem máquinas agrícolas, implementos, fretes e serviços rurais (\"Quem Oferece\") a produtores e demais interessados em contratar esses itens (\"Quem Precisa\"). A AGROVINC atua exclusivamente como intermediária tecnológica, facilitando o contato e a negociação entre as partes."
 },
 {
 "t": "h2",
@@ -30,11 +30,11 @@ export const TERMOS = [
 },
 {
 "t": "p",
-"x": "3.2. Existem dois tipos de perfil: Fornecedor e Contratante. O mesmo usuário pode possuir os dois perfis, sujeitos cada um às regras e planos de assinatura aplicáveis."
+"x": "3.2. Existem dois tipos de perfil: Quem Oferece e Quem Precisa. O mesmo usuário pode possuir os dois perfis, sujeitos cada um às regras e planos de assinatura aplicáveis."
 },
 {
 "t": "p",
-"x": "3.3. É permitido navegar, buscar e visualizar anúncios sem realizar login. O login é exigido no momento de qualquer ação de interação, tais como: solicitar orçamento, entrar em contato com um Fornecedor (telefone/WhatsApp), favoritar um anúncio, avaliar um serviço ou publicar um anúncio."
+"x": "3.3. É permitido navegar, buscar e visualizar anúncios sem realizar login. O login é exigido no momento de qualquer ação de interação, tais como: solicitar orçamento, entrar em contato com Quem Oferece (telefone/WhatsApp), favoritar um anúncio, avaliar um serviço ou publicar um anúncio."
 },
 {
 "t": "p",
@@ -42,15 +42,15 @@ export const TERMOS = [
 },
 {
 "t": "h2",
-"x": "4. Teste Grátis, Assinatura e Pagamento"
+"x": "4. Planos, Teste Grátis, Assinatura e Pagamento"
 },
 {
 "t": "p",
-"x": "4.1. Teste grátis. Todo novo usuário tem 7 (sete) dias de teste grátis, contados a partir do dia do cadastro (o dia do cadastro é o 1º dia), sem necessidade de informar cartão ou qualquer forma de pagamento. Durante o teste, nenhum valor é cobrado."
+"x": "4.1. Plano Gratuito e teste grátis. A AGROVINC tem um plano Gratuito, sem custo e sem prazo, com as funcionalidades e os limites descritos na tela de Planos do aplicativo. Todo novo usuário também tem 7 (sete) dias de teste grátis das vantagens do plano Básico, contados a partir do dia do cadastro (o dia do cadastro é o 1º dia), sem necessidade de informar cartão ou qualquer forma de pagamento. Durante o teste, nenhum valor é cobrado."
 },
 {
 "t": "p",
-"x": "4.2. Fim do teste. No 8º dia, o acesso às funcionalidades de contratação, contato e publicação é pausado até a ativação da assinatura. O usuário é avisado com antecedência pelo aplicativo e pelo WhatsApp e/ou e-mail informados no cadastro. Os dados, anúncios e o histórico do usuário permanecem guardados."
+"x": "4.2. Fim do teste. No 8º dia, o usuário continua no plano Gratuito: as vantagens exclusivas do plano pago (como o WhatsApp de Quem Oferece, o acompanhamento da carga por GPS e a calculadora de frete) deixam de estar disponíveis e passam a valer os limites do plano Gratuito. O usuário é avisado com antecedência pelo aplicativo e pelo WhatsApp e/ou e-mail informados no cadastro. Os dados, anúncios e o histórico do usuário permanecem guardados; o que passar do limite do plano Gratuito continua guardado, mas não é possível publicar ou fazer novos pedidos até voltar ao limite ou assinar."
 },
 {
 "t": "p",
@@ -58,11 +58,11 @@ export const TERMOS = [
 },
 {
 "t": "p",
-"x": "4.4. Valor e ciclo. A assinatura custa R$ 29,90 (vinte e nove reais e noventa centavos) por mês, com o mesmo valor em todas as formas de pagamento, e dá acesso às funcionalidades da Plataforma tanto para Fornecedores quanto para Contratantes. A assinatura renova todo mês no mesmo dia do pagamento; nos meses que não têm esse dia, a renovação ocorre no último dia do mês."
+"x": "4.4. Valores e ciclo. O plano Básico custa R$ 44,90 (quarenta e quatro reais e noventa centavos) por mês e o plano Pró, com gestão de frotas, custa R$ 119,90 (cento e dezenove reais e noventa centavos) por mês, com o mesmo valor em todas as formas de pagamento e para Quem Oferece e Quem Precisa. O plano Pró é contratado pelo canal de atendimento indicado na tela de Planos. A assinatura renova todo mês no mesmo dia do pagamento; nos meses que não têm esse dia, a renovação ocorre no último dia do mês."
 },
 {
 "t": "p",
-"x": "4.5. Formas de pagamento. A assinatura pode ser contratada de duas formas: (a) dentro do aplicativo, por meio do sistema de assinaturas da Google Play ou da App Store, com cobrança feita pela própria loja na conta do usuário; ou (b) fora do aplicativo, em página segura da AGROVINC acessada por link pessoal enviado ao WhatsApp e/ou e-mail do usuário, com Pix ou cartão de crédito, processados por empresa de pagamento parceira. A AGROVINC não armazena os dados completos do cartão em nenhuma das formas."
+"x": "4.5. Formas de pagamento. Dentro do aplicativo, a assinatura é contratada exclusivamente por meio do sistema de assinaturas da Google Play ou da App Store, com cobrança feita pela própria loja na conta do usuário. Quem contrata fora do aplicativo, em página segura da AGROVINC, paga com Pix ou cartão de crédito, processados por empresa de pagamento parceira. A AGROVINC não armazena os dados completos do cartão em nenhuma das formas."
 },
 {
 "t": "p",
@@ -70,7 +70,7 @@ export const TERMOS = [
 },
 {
 "t": "p",
-"x": "4.7. Avisos e atraso. O usuário é avisado 1 (um) dia antes e no dia do vencimento, e novamente em caso de atraso. Se o pagamento não for confirmado, o acesso é pausado 3 (três) dias após o vencimento e restabelecido automaticamente assim que o pagamento for confirmado."
+"x": "4.7. Avisos e atraso. O usuário é avisado 1 (um) dia antes e no dia do vencimento, e novamente em caso de atraso. Se o pagamento não for confirmado, o plano pago é encerrado 3 (três) dias após o vencimento e o usuário volta ao plano Gratuito, sem perder seus dados; o plano pago é restabelecido automaticamente assim que o pagamento for confirmado."
 },
 {
 "t": "p",
@@ -82,7 +82,7 @@ export const TERMOS = [
 },
 {
 "t": "h2",
-"x": "5. Responsabilidades do Fornecedor"
+"x": "5. Responsabilidades de Quem Oferece"
 },
 {
 "t": "bullet",
@@ -90,7 +90,7 @@ export const TERMOS = [
 },
 {
 "t": "bullet",
-"x": "Cumprir as condições de disponibilidade, preço e prazo informadas ao Contratante;"
+"x": "Cumprir as condições de disponibilidade, preço e prazo informadas a Quem Precisa;"
 },
 {
 "t": "bullet",
@@ -98,11 +98,11 @@ export const TERMOS = [
 },
 {
 "t": "bullet",
-"x": "Responder pela qualidade, segurança e execução do serviço ou locação contratados diretamente com o Contratante."
+"x": "Responder pela qualidade, segurança e execução do serviço ou locação contratados diretamente com Quem Precisa."
 },
 {
 "t": "h2",
-"x": "6. Responsabilidades do Contratante"
+"x": "6. Responsabilidades de Quem Precisa"
 },
 {
 "t": "bullet",
@@ -110,7 +110,7 @@ export const TERMOS = [
 },
 {
 "t": "bullet",
-"x": "Efetuar o pagamento acordado diretamente com o Fornecedor, nos termos negociados entre as partes;"
+"x": "Efetuar o pagamento acordado diretamente com Quem Oferece, nos termos negociados entre as partes;"
 },
 {
 "t": "bullet",
@@ -122,7 +122,7 @@ export const TERMOS = [
 },
 {
 "t": "p",
-"x": "A AGROVINC não é proprietária, operadora, transportadora ou prestadora dos serviços anunciados, e não participa da execução do contrato firmado entre Fornecedor e Contratante. A AGROVINC não se responsabiliza por danos, prejuízos, atrasos, inadimplementos ou qualquer disputa decorrente da relação comercial entre as partes, atuando apenas como facilitadora do contato e da negociação inicial."
+"x": "A AGROVINC não é proprietária, operadora, transportadora ou prestadora dos serviços anunciados, e não participa da execução do contrato firmado entre Quem Oferece e Quem Precisa. A AGROVINC não se responsabiliza por danos, prejuízos, atrasos, inadimplementos ou qualquer disputa decorrente da relação comercial entre as partes, atuando apenas como facilitadora do contato e da negociação inicial."
 },
 {
 "t": "h2",
@@ -146,11 +146,11 @@ export const TERMOS = [
 },
 {
 "t": "p",
-"x": "8.1. Denúncias e bloqueios. Qualquer usuário pode denunciar um anúncio pelo aplicativo, informando o motivo, e pode bloquear outro usuário. O bloqueio vale nos dois sentidos: os usuários deixam de ver os anúncios um do outro e não podem pedir orçamento nem obter o contato um do outro pela Plataforma. A identidade de quem denuncia não é revelada ao denunciado."
+"x": "8.1. Denúncias e bloqueios. Qualquer usuário pode denunciar um anúncio pelo aplicativo, informando o motivo, pode denunciar a pessoa do outro lado de uma conversa do chat (por ofensa, ameaça, assédio, golpe ou uso proibido) e pode bloquear outro usuário. O bloqueio vale nos dois sentidos: os usuários deixam de ver os anúncios um do outro e não podem pedir orçamento nem obter o contato um do outro pela Plataforma. A identidade de quem denuncia não é revelada ao denunciado."
 },
 {
 "t": "p",
-"x": "8.2. Análise. A AGROVINC analisa as denúncias em até 24 horas. Um anúncio que receber denúncias de três usuários diferentes sai do ar automaticamente até a análise. Constatada a violação destes Termos, o anúncio pode ser removido e a conta do responsável pode ser suspensa, com o encerramento das sessões abertas e a retirada de todos os seus anúncios."
+"x": "8.2. Análise. A AGROVINC analisa as denúncias, de anúncios e de pessoas, em até 24 horas. Um anúncio que receber denúncias de três usuários diferentes sai do ar automaticamente até a análise. Constatada a violação destes Termos, o anúncio pode ser removido e a conta do responsável pode ser suspensa, com o encerramento das sessões abertas e a retirada de todos os seus anúncios."
 },
 {
 "t": "h2",
@@ -210,7 +210,7 @@ export const TERMOS = [
 },
 {
 "t": "bullet",
-"x": "Dados de cadastro: nome completo, telefone/WhatsApp, e-mail (quando aplicável), cidade/região e tipo de perfil (Fornecedor ou Contratante);"
+"x": "Dados de cadastro: nome completo, telefone/WhatsApp, e-mail (quando aplicável), cidade/região e tipo de perfil (Quem Oferece ou Quem Precisa);"
 },
 {
 "t": "bullet",
@@ -218,7 +218,27 @@ export const TERMOS = [
 },
 {
 "t": "bullet",
-"x": "Dados de localização: cidade/região informada ou geolocalização aproximada, para exibir fornecedores e demandas próximas;"
+"x": "Dados de localização: cidade/região informada ou geolocalização aproximada, para exibir ofertas e pedidos próximos;"
+},
+{
+"t": "bullet",
+"x": "Conversas: as mensagens, fotos e gravações de voz trocadas no chat, que só os dois participantes enxergam. Se uma conversa for denunciada, a equipe da AGROVINC lê apenas as últimas mensagens dela para analisar a denúncia;"
+},
+{
+"t": "bullet",
+"x": "Localização durante o transporte: se o motorista iniciar um transporte e autorizar, a posição do celular é enviada, somente enquanto o aplicativo estiver aberto e somente durante aquele transporte, a quem contratou o serviço;"
+},
+{
+"t": "bullet",
+"x": "Documento de identidade (opcional, para o selo de verificado): a foto do documento é vista somente pela equipe e é apagada assim que a análise termina;"
+},
+{
+"t": "bullet",
+"x": "Conteúdo publicado pelo usuário: anúncios, fotos, veículos, rotas na estrada, pedidos de orçamento e avaliações;"
+},
+{
+"t": "bullet",
+"x": "Identificador do aparelho para enviar notificações (token de notificação)."
 },
 {
 "t": "bullet",
@@ -242,7 +262,7 @@ export const TERMOS = [
 },
 {
 "t": "bullet",
-"x": "Conectar Fornecedores e Contratantes com base em categoria e localização;"
+"x": "Conectar Quem Oferece e Quem Precisa com base em categoria e localização;"
 },
 {
 "t": "bullet",
@@ -270,7 +290,7 @@ export const TERMOS = [
 },
 {
 "t": "bullet",
-"x": "Entre Fornecedor e Contratante: nome e telefone de contato são compartilhados exclusivamente quando uma solicitação de orçamento ou contato é iniciada por um dos usuários;"
+"x": "Entre Quem Oferece e Quem Precisa: nome e telefone de contato são compartilhados exclusivamente quando uma solicitação de orçamento ou contato é iniciada por um dos usuários;"
 },
 {
 "t": "bullet",
@@ -338,7 +358,7 @@ export const TERMOS = [
 },
 {
 "t": "p",
-"x": "Os dados pessoais são mantidos enquanto a conta estiver ativa e pelo período necessário para cumprir obrigações legais, fiscais ou regulatórias após o encerramento da conta. Solicitações de exclusão de conta resultam na remoção ou anonimização dos dados, ressalvados os registros exigidos por lei."
+"x": "Os dados pessoais são mantidos enquanto a conta estiver ativa e pelo período necessário para cumprir obrigações legais, fiscais ou regulatórias após o encerramento da conta. A exclusão da conta pode ser feita a qualquer momento no próprio aplicativo (Conta, Excluir minha conta) e resulta na remoção ou anonimização dos dados, ressalvados os registros exigidos por lei."
 },
 {
 "t": "h2",

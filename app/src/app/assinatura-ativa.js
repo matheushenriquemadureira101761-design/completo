@@ -20,9 +20,9 @@ export default function AssinaturaAtiva() {
           <Svg width={36} height={36} viewBox="0 0 24 24" fill="none" stroke={cor.ok} strokeWidth={3}><Path d="M20 6L9 17l-5-5" /></Svg>
         </View>
         <Titulo>Assinatura ativa!</Titulo>
-        <Texto centro>{me ? `Obrigado, ${me.usuario.primeiroNome}. ` : ''}Sua assinatura de R$ {s?.valor ?? '29,90'} por mês está ativa e o app já está liberado.</Texto>
+        <Texto centro>{me ? `Obrigado, ${me.usuario.primeiroNome}. ` : ''}{me?.plano === 'pro' ? `Seu plano Pró de R$ ${me?.precos?.pro ?? '119,90'} por mês está ativo, com a gestão de frotas liberada.` : `Sua assinatura de R$ ${s?.valor ?? '44,90'} por mês está ativa e o app já está liberado.`}</Texto>
       </View>
-      {s?.vencimento && (
+      {s?.vencimento && me?.plano !== 'pro' && (
         <Cartao>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={{ fontFamily: fonte.normal, fontSize: 14, color: cor.textoApagado }}>Próxima renovação</Text>

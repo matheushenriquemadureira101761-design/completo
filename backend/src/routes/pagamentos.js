@@ -37,7 +37,7 @@ rotasPagamentos.get('/ativar/:token', async (req, res) => {
   const e = Pag.empresa();
   res.json({
     nome: u.nome, primeiroNome: primeiroNome(u.nome), whatsapp: formatarCelular(u.whatsapp.slice(2)),
-    perfil: u.contratante && u.fornecedor ? 'Contratante e fornecedor' : (u.fornecedor ? 'Fornecedor' : 'Contratante'),
+    perfil: u.contratante && u.fornecedor ? 'Quem precisa e quem oferece' : (u.fornecedor ? 'Quem oferece' : 'Quem precisa'),
     cidade: `${u.cidade} - ${u.uf}`, testeFim: formatarDataBR(u.teste_fim, false), valor: valorBR(), situacao: s,
     pagamento: { disponivel: Boolean(e), simulado: e?.nome === 'simulado', assinaLoja: await assinaturaDaLojaEmDia(u) },
   });

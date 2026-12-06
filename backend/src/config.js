@@ -8,9 +8,10 @@ export const config = {
   bancoUrl: process.env.DATABASE_URL || 'postgres://agrovinc:agrovinc@localhost:5432/agrovinc',
   urlSite: process.env.URL_SITE || 'https://agrovinc.com.br',
   segredoServidor: process.env.SEGREDO_SERVIDOR || 'troque-este-segredo-em-producao',
-  versaoTermos: process.env.VERSAO_TERMOS || '1.3',
+  versaoTermos: process.env.VERSAO_TERMOS || '1.4',
 
-  assinatura: { valorCentavos: num(process.env.VALOR_CENTAVOS, 2990) },
+  // Básico R$ 44,90 e Pró R$ 119,90 por mês (decisão do dono, 02/12/2026). O Pró ainda é liberado pela equipe.
+  assinatura: { valorCentavos: num(process.env.VALOR_CENTAVOS, 4490), valorProCentavos: num(process.env.VALOR_PRO_CENTAVOS, 11990) },
 
   codigo: {
     digitos: num(process.env.CODIGO_DIGITOS, 6),        // 6 é mais seguro que 4

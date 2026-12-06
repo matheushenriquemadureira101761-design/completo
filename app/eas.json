@@ -4,14 +4,17 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
+      "channel": "development",
       "env": { "EXPO_PUBLIC_API_URL": "http://192.168.0.10:3333" }
     },
     "preview": {
       "distribution": "internal",
+      "channel": "preview",
       "env": { "EXPO_PUBLIC_API_URL": "https://api.agrovinc.com.br" }
     },
     "production": {
       "autoIncrement": true,
+      "channel": "production",
       "env": { "EXPO_PUBLIC_API_URL": "https://api.agrovinc.com.br" }
     }
   },

@@ -11,7 +11,7 @@ before(async () => {
   app = await subirApp();
   forn = await app.entrar('(66) 99999-2001', 'fornecedor', 'Carlos Fornecedor');
   cont = await app.entrar('(66) 99999-2002', 'contratante', 'Maria Contratante');
-  outro = await app.entrar('(66) 99999-2003', 'contratante', 'Pedro Outro');
+  outro = await app.entrar('(66) 99999-2003', 'contratante', 'Pedro Outro', { emTeste: true }); // o único que ainda está nos 7 dias de teste
   const a = await app.api('POST', '/anuncios', ANUNCIO, forn.token);
   assert.equal(a.status, 201, JSON.stringify(a.dados));
   anuncioId = a.dados.id;
@@ -32,7 +32,16 @@ test('avaliação: só depois do negócio fechado', async () => {
 test('avaliação: nota, comentário, uma vez só, e aparece no anúncio', async () => {
   assert.equal((await app.api('PATCH', `/orcamentos/${pedidoId}`, { status: 'respondido' }, forn.token)).status, 200);
   assert.equal((await app.api('PATCH', `/orcamentos/${pedidoId}`, { status: 'fechado' }, forn.token)).status, 200);
+  // Negócio fechado ainda não é negócio concluído: só se avalia depois da entrega confirmada.
   let l = await app.api('GET', '/orcamentos?papel=enviados', null, cont.token);
+  assert.equal(l.dados[0].podeAvaliar, false);
+  assert.equal((await app.api('POST', `/orcamentos/${pedidoId}/avaliacao`, { nota: 5 }, cont.token)).dados.codigo, 'nao_concluido');
+  const opId = l.dados[0].operacaoId;
+  assert.ok(opId, 'negócio fechado já tem operação');
+  assert.equal((await app.api('POST', `/operacoes/${opId}/iniciar`, {}, forn.token)).status, 200);
+  assert.equal((await app.api('POST', `/operacoes/${opId}/entregar`, null, forn.token)).status, 200);
+  assert.equal((await app.api('POST', `/operacoes/${opId}/confirmar`, null, cont.token)).status, 200);
+  l = await app.api('GET', '/orcamentos?papel=enviados', null, cont.token);
   assert.equal(l.dados[0].podeAvaliar, true);
   assert.equal(l.dados[0].notaDada, null);
 
@@ -77,7 +86,7 @@ test('painel: resumo, usuários (busca), detalhe, anúncios, pedidos e pagamento
   const r = await app.api('GET', '/admin/resumo', null, null, EQUIPE);
   assert.equal(r.status, 200, JSON.stringify(r.dados));
   assert.equal(r.dados.usuarios, 3);
-  assert.equal(r.dados.emTeste, 3);
+  assert.equal(r.dados.emTeste, 1);
   assert.equal(r.dados.anunciosNoAr, 1);
   assert.equal(r.dados.fechados30d, 1);
   assert.match(r.dados.receitaMes, /R\$\s?0,00/);
@@ -85,7 +94,9 @@ test('painel: resumo, usuários (busca), detalhe, anúncios, pedidos e pagamento
   const u = await app.api('GET', '/admin/usuarios?q=maria', null, null, EQUIPE);
   assert.equal(u.dados.total, 1);
   assert.equal(u.dados.itens[0].nome, 'Maria Contratante');
-  assert.match(u.dados.itens[0].situacao, /^Teste grátis até \d{2}\/\d{2}\/\d{4}$/);
+  assert.match(u.dados.itens[0].situacao, /^Teste terminou em \d{2}\/\d{2}\/\d{4}$/);
+  const pedro = await app.api('GET', '/admin/usuarios?q=pedro', null, null, EQUIPE);
+  assert.match(pedro.dados.itens[0].situacao, /^Teste grátis até \d{2}\/\d{2}\/\d{4}$/);
   const porNumero = await app.api('GET', '/admin/usuarios?q=2001', null, null, EQUIPE);
   assert.equal(porNumero.dados.itens[0].nome, 'Carlos Fornecedor');
   const todos = await app.api('GET', '/admin/usuarios', null, null, EQUIPE);

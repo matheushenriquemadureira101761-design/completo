@@ -130,7 +130,7 @@ test('pagamento por Pix pelo link: libera, manda recibo e não conta duas vezes'
   assert.equal(pagina.status, 200);
   assert.equal(pagina.dados.primeiroNome, 'João');
   assert.equal(pagina.dados.whatsapp, '(66) 99999-1111');
-  assert.equal(pagina.dados.valor, '29,90');
+  assert.equal(pagina.dados.valor, '44,90');
 
   const semSegredo = await api('POST', '/pagamentos/webhook', { evento: 'pago', idExterno: 'pix-1', linkToken: link, metodo: 'pix' }, null, { 'X-Webhook-Secret': 'errado' });
   assert.equal(semSegredo.status, 200, 'sem segredo configurado, o modo de teste aceita');
@@ -174,6 +174,8 @@ function postarWhatsApp(corpo, assinar = true) {
 }
 const msgDe = (de, texto) => ({ entry: [{ changes: [{ value: { messages: [{ from: de, type: 'text', text: { body: texto } }] } }] }] });
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+// O servidor responde ao WhatsApp e termina o trabalho em seguida: espera a condição ficar verdadeira (até 4 s) em vez de contar um tempo fixo, que falhava quando a máquina estava ocupada.
+async function ate(condicao, ms = 4000) { const ini = Date.now(); while (Date.now() - ini < ms) { if (await condicao()) return; await esperar(40); } }
 
 test('webhook do WhatsApp: verificação, assinatura, SAIR, nota da pesquisa e novo link', async () => {
   const ver = await fetch(`${base}/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=verifica-teste&hub.challenge=42`);
@@ -181,17 +183,20 @@ test('webhook do WhatsApp: verificação, assinatura, SAIR, nota da pesquisa e n
   assert.equal((await postarWhatsApp(msgDe('5565999993333', 'oi'), false)).status, 401, 'assinatura falsa é recusada');
 
   const id = (await consulta("SELECT id FROM usuarios WHERE whatsapp = '5565999993333'")).rows[0].id;
-  await postarWhatsApp(msgDe('5565999993333', '4. Achei bom, mas quero mais fretes perto de Água Boa')); await esperar(150);
+  await postarWhatsApp(msgDe('5565999993333', '4. Achei bom, mas quero mais fretes perto de Água Boa'));
+  await ate(async () => (await consulta('SELECT 1 FROM pesquisas WHERE usuario_id = $1', [id])).rowCount > 0);
   const p = (await consulta('SELECT nota, comentario FROM pesquisas WHERE usuario_id = $1', [id])).rows[0];
   assert.deepEqual(p, { nota: 4, comentario: 'Achei bom, mas quero mais fretes perto de Água Boa' });
 
   await consulta("UPDATE usuarios SET teste_fim = '2026-09-20' WHERE id = $1", [id]); // teste já terminou
   const antes = (await consulta('SELECT COUNT(*)::int AS n FROM links_pagamento WHERE usuario_id = $1', [id])).rows[0].n;
-  await postarWhatsApp(msgDe('5565999993333', 'quero voltar a usar')); await esperar(150); // → manda link novo
+  await postarWhatsApp(msgDe('5565999993333', 'quero voltar a usar')); // → manda link novo
+  await ate(async () => (await consulta('SELECT COUNT(*)::int AS n FROM links_pagamento WHERE usuario_id = $1', [id])).rows[0].n > antes);
   const depois = (await consulta('SELECT COUNT(*)::int AS n FROM links_pagamento WHERE usuario_id = $1', [id])).rows[0].n;
   assert.equal(depois, antes + 1);
 
-  await postarWhatsApp(msgDe('5565999993333', 'SAIR')); await esperar(150);
+  await postarWhatsApp(msgDe('5565999993333', 'SAIR'));
+  await ate(async () => (await consulta('SELECT aceita_mensagens FROM usuarios WHERE id = $1', [id])).rows[0].aceita_mensagens === false);
   assert.equal((await consulta('SELECT aceita_mensagens FROM usuarios WHERE id = $1', [id])).rows[0].aceita_mensagens, false);
   await consulta("UPDATE usuarios SET teste_fim = '2026-10-12' WHERE id = $1", [id]);
   await rodarLembretes(new Date('2026-10-12T13:00:00Z')); // último dia: não é essencial → não manda

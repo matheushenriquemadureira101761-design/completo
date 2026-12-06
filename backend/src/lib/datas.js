@@ -53,9 +53,9 @@ export function somarMeses(data, n, diaAncora) {
 // ---------------- Teste grátis ----------------
 export const DIAS_DE_TESTE = 7;
 
-/** O dia do cadastro conta como 1º dia: usa até o 7º, e o acesso pausa no 8º. */
-export function fimDoTeste(dataCadastro) {
-  return somarDias(dataCadastro, DIAS_DE_TESTE - 1);
+/** O dia do cadastro conta como 1º dia: usa as vantagens do Básico até o 7º; no 8º a pessoa continua no Gratuito. */
+export function fimDoTeste(dataCadastro, dias = DIAS_DE_TESTE) {
+  return somarDias(dataCadastro, dias - 1);
 }
 
 // ---------------- Assinatura mensal ----------------
@@ -81,6 +81,8 @@ export const DIAS_DE_TOLERANCIA = 3; // pausa no 3º dia depois do vencimento
 /**
  * Situação de acesso da pessoa num dia (data local).
  * estados: teste | teste_terminou | ativa | vence_hoje | atrasada | pausada
+ * `acesso: true` = as vantagens do Básico estão liberadas (teste ou assinatura em dia).
+ * `acesso: false` (teste_terminou, pausada) NÃO bloqueia o app: a pessoa só volta ao plano Gratuito, que é para sempre.
  */
 export function situacaoAcesso({ testeFim, vencimento }, hoje) {
   if (!vencimento) {

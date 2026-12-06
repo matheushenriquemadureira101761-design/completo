@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGROVINC · Como ficou a estrutura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Work+Sans:wght@400;500;600;700&display=swap">
+<style>
+  /* Tokens do visual Empresarial Clean (app/src/tema.js) */
+  :root{
+    --fundo:#F6F7F4; --folha:#FFFFFF; --borda:#E2E8E2; --acao:#143B29; --texto:#1F2B23; --suave:#526157; --apagado:#78857C;
+    --ok:#28734A; --erro:#B5473C; --verde-claro:#EAF1EB; --aviso:#F3F6F2;
+    --titulo:'Archivo',system-ui,sans-serif; --corpo:'Work Sans',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{background:#E9ECE6;color:var(--texto);font-family:var(--corpo);line-height:1.45}
+  header.topo{background:var(--acao);color:#fff;padding:28px 20px 24px;text-align:center}
+  header.topo h1{font-family:var(--titulo);font-weight:800;font-size:26px;letter-spacing:.5px}
+  header.topo p{opacity:.85;margin-top:6px;font-size:14px}
+  main{max-width:1280px;margin:0 auto;padding:24px 16px 60px}
+  h2.secao{font-family:var(--titulo);font-size:20px;margin:34px 0 6px}
+  p.ajuda{color:var(--suave);font-size:14px;margin-bottom:16px;max-width:760px}
+
+  /* Fluxo */
+  .fluxo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .passo{background:var(--folha);border:1px solid var(--borda);border-radius:12px;padding:10px 14px;font-weight:600;font-size:13px}
+  .passo small{display:block;font-weight:400;color:var(--apagado);font-size:11px}
+  .seta{color:var(--apagado);font-weight:700}
+
+  /* Galeria */
+  .galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:30px 20px;justify-items:center}
+  figure{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+  figcaption{font-size:13px;color:var(--suave);text-align:center;max-width:300px}
+  figcaption b{display:block;color:var(--texto);font-size:14px}
+  .celular{width:290px;height:600px;background:var(--fundo);border-radius:30px;border:7px solid #1b1f1c;box-shadow:0 14px 34px rgba(20,59,41,.18);overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .conteudo{flex:1;overflow:hidden;padding:14px 14px 0;display:flex;flex-direction:column;gap:9px}
+  .abas{display:flex;justify-content:space-around;background:var(--folha);border-top:1px solid var(--borda);padding:8px 2px 10px;font-size:10px;color:var(--apagado)}
+  .abas span.on{color:var(--acao);font-weight:700}
+  .abas i{display:block;width:18px;height:18px;margin:0 auto 2px;border:2px solid currentColor;border-radius:6px}
+
+  /* Peças */
+  .t{font-family:var(--titulo);font-weight:800;font-size:19px}
+  .st{font-size:11px;color:var(--suave)}
+  .cartao{background:var(--folha);border:1px solid var(--borda);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+  .linha{display:flex;gap:8px;align-items:center}
+  .grow{flex:1;min-width:0}
+  .busca{background:var(--folha);border:1px solid var(--borda);border-radius:12px;padding:11px 12px;font-size:12px;color:var(--apagado);display:flex;gap:8px;align-items:center}
+  .busca:before{content:"";width:12px;height:12px;border:2px solid var(--apagado);border-radius:50%}
+  .seg{display:flex;gap:4px;background:var(--verde-claro);border-radius:12px;padding:3px}
+  .seg span{flex:1;text-align:center;font-size:11px;font-weight:600;color:var(--suave);padding:8px 2px;border-radius:9px}
+  .seg span.on{background:var(--acao);color:#fff}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1px solid var(--borda);background:var(--folha);border-radius:999px;padding:6px 11px;font-size:11px;font-weight:600;color:var(--suave)}
+  .chip.on{background:var(--acao);border-color:var(--acao);color:#fff}
+  .btn{background:var(--acao);color:#fff;border-radius:12px;padding:11px;text-align:center;font-weight:700;font-size:12px}
+  .btn.contorno{background:var(--folha);color:var(--acao);border:1px solid var(--acao)}
+  .btn.link{background:none;color:var(--suave);font-weight:600}
+  .btn.cinza{background:#DCE3DD;color:#87938A}
+  .selo{display:inline-block;background:var(--verde-claro);color:var(--ok);font-weight:700;font-size:10px;border-radius:6px;padding:3px 7px;align-self:flex-start}
+  .nome{font-weight:700;font-size:13px}
+  .mut{font-size:11px;color:var(--apagado)}
+  .preco{font-weight:700;font-size:13px}
+  .foto{width:54px;height:54px;border-radius:12px;background:linear-gradient(160deg,#2E6B48,#1A4A31);flex:none}
+  .aviso{background:var(--verde-claro);border:1px solid var(--borda);border-radius:12px;padding:9px 11px;font-size:11px;color:var(--suave)}
+  .aviso.erro{background:#FBEFED;border-color:#E9C6C1;color:var(--erro)}
+  .cadeado:after{content:" · bloqueado no plano Gratuito";color:var(--erro);font-size:10px}
+  .bolha{max-width:82%;padding:8px 11px;border-radius:14px;font-size:12px}
+  .bolha.eu{align-self:flex-end;background:var(--acao);color:#fff;border-bottom-right-radius:4px}
+  .bolha.outro{align-self:flex-start;background:var(--folha);border:1px solid var(--borda);border-bottom-left-radius:4px}
+  .sistema{align-self:center;background:var(--verde-claro);font-size:10.5px;color:var(--suave);padding:6px 11px;border-radius:12px;text-align:center}
+  .mapa{height:120px;border-radius:14px;background:
+    linear-gradient(90deg,rgba(0,0,0,.04) 1px,transparent 1px) 0 0/24px 24px,
+    linear-gradient(0deg,rgba(0,0,0,.04) 1px,transparent 1px) 0 0/24px 24px,#DDE8DD;position:relative;border:1px solid var(--borda)}
+  .mapa:after{content:"";position:absolute;left:58%;top:42%;width:14px;height:14px;border-radius:50%;background:var(--acao);border:3px solid #fff;box-shadow:0 0 0 6px rgba(20,59,41,.2)}
+  .grade{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .caixa{border:1px solid var(--borda);background:var(--folha);border-radius:12px;padding:8px 10px;font-size:11px;color:var(--suave)}
+  .caixa b{display:block;color:var(--texto);font-size:12px}
+
+  .faixa{background:var(--acao);color:#fff;margin:-14px -14px 4px;padding:16px 16px 18px;border-radius:0 0 26px 26px}
+  .faixa .t{color:#fff;font-size:18px}.faixa .st{color:rgba(255,255,255,.78)}
+  .escuro{background:var(--acao);color:#fff;border-color:var(--acao);box-shadow:0 8px 22px rgba(20,59,41,.28)}
+  .escuro .mut,.escuro .t{color:rgba(255,255,255,.85)}.escuro .t{color:#fff}
+  .ouro{background:#B8923A;color:#fff;font-size:9px;font-weight:700;letter-spacing:1px;border-radius:0 0 7px 7px;padding:3px 9px;align-self:flex-start}
+  .ck{display:flex;gap:8px;font-size:11px;color:var(--suave);align-items:flex-start}.ck:before{content:"✓";flex:none;width:17px;height:17px;border-radius:50%;background:var(--verde-claro);color:var(--ok);display:grid;place-items:center;font-size:10px;font-weight:700}
+  .escuro .ck{color:rgba(255,255,255,.92)}.escuro .ck:before{background:rgba(255,255,255,.16);color:#fff}
+  .barra{height:7px;border-radius:4px;background:var(--verde-claro);overflow:hidden}.barra i{display:block;height:100%;background:var(--ok)}
+  .dias{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:11px}
+  .dias b{color:var(--apagado);font-size:10px;padding:4px 0}.dias span{padding:7px 0;border-radius:999px}
+  .dias .p{background:var(--acao);color:#fff;font-weight:700}.dias .m{background:var(--verde-claro);border-radius:0}.dias .h{outline:1.5px solid var(--ok)}.dias .x{opacity:.35}
+  footer{max-width:760px;margin:30px auto 0;color:var(--suave);font-size:13px;padding:0 16px}
+  footer li{margin:4px 0 4px 18px}
+</style>
+</head>
+<body>
+<header class="topo">
+  <h1>AGROVINC</h1>
+  <p>Como ficou a estrutura · visual Empresarial Clean</p>
+</header>
+
+<main>
+  <h2 class="secao">O caminho de um negócio</h2>
+  <p class="ajuda">Tudo o que foi feito conversa com o resto: a busca leva ao anúncio, o pedido vira proposta, a proposta aceita vira um negócio guardado no servidor, e só um negócio concluído pode ser avaliado.</p>
+  <div class="fluxo">
+    <div class="passo">Pesquisar<small>segmento + frase</small></div><span class="seta">›</span>
+    <div class="passo">Anúncio<small>com veículo cadastrado</small></div><span class="seta">›</span>
+    <div class="passo">Pedido objetivo<small>carga, rota, data</small></div><span class="seta">›</span>
+    <div class="passo">Proposta<small>valor do fornecedor</small></div><span class="seta">›</span>
+    <div class="passo">Negócio fechado<small>agenda do veículo ocupada</small></div><span class="seta">›</span>
+    <div class="passo">Iniciar / GPS<small>motorista autoriza</small></div><span class="seta">›</span>
+    <div class="passo">Entrega<small>motorista informa</small></div><span class="seta">›</span>
+    <div class="passo">Confirmação<small>quem contratou</small></div><span class="seta">›</span>
+    <div class="passo">Avaliação<small>dos dois lados</small></div>
+  </div>
+  <p class="ajuda" style="margin-top:14px">Outro caminho até o mesmo negócio: o motorista publica a rota <b>Na Estrada</b>, o <b>Retorno Inteligente</b> sugere cargas abertas compatíveis, ele faz uma oferta, quem publicou a carga aceita, e o negócio segue as mesmas etapas (iniciar, entrega, confirmação, avaliação).</p>
+
+  <h2 class="secao">Telas do aplicativo</h2>
+  <p class="ajuda">Dados de exemplo, só para mostrar a estrutura. No celular, as telas funcionam com o servidor.</p>
+
+  <div class="galeria">
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="faixa" style="padding-bottom:20px"><div class="linha"><div class="nome" style="background:#fff;color:var(--acao);width:26px;height:26px;border-radius:8px;display:grid;place-items:center">A</div><b style="letter-spacing:1px;font-size:13px">AGROVINK</b></div>
+        <div style="margin-top:10px"><div class="t" style="font-size:22px">Boa noite, visitante</div><div class="st">Conectando você às melhores oportunidades.</div></div>
+        <div class="busca" style="margin-top:12px;box-shadow:0 6px 16px rgba(0,0,0,.2);color:var(--apagado)">Pesquisar tudo</div></div>
+        <div class="grade">
+          <div class="cartao"><b class="nome">Cargas Gerais</b><span class="mut">Mudanças, móveis, entregas e materiais</span></div>
+          <div class="cartao"><b class="nome">Agronegócio</b><span class="mut">Grãos, máquinas, pranchas e serviços agrícolas</span></div>
+        </div>
+        <div class="nome" style="margin-top:4px">Explore por categoria</div>
+        <div class="cartao"><span class="nome">Fretes e transporte</span><span class="mut">Cargas, caminhões, carretinhas e pranchas</span><div class="linha"><div class="btn grow">Encontrar</div><div class="btn contorno grow">Anunciar</div></div></div>
+      </div>
+      <div class="abas"><span class="on"><i></i>Início</span><span><i></i>Buscar</span><span><i></i>Pedidos</span><span><i></i>Anunciar</span><span><i></i>Conta</span></div></div>
+      <figcaption><b>Início com segmentos</b>Cargas Gerais, Agronegócio e “Pesquisar tudo”.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="t">Encontre o que precisa</div>
+        <div class="busca">Ex.: transportar soja de Água Boa</div>
+        <div class="seg"><span>Tudo</span><span>Cargas Gerais</span><span class="on">Agronegócio</span></div>
+        <div class="chips"><span class="chip">Soja</span><span class="chip">Caminhão graneleiro</span><span class="chip">Prancha</span></div>
+        <div class="aviso">De Água Boa - MT · Para Querência - MT</div>
+        <div class="st">2 anúncios encontrados até 600 km</div>
+        <div class="cartao linha"><div class="foto"></div><div class="grow"><div class="nome">Frete de grãos graneleiro</div><div class="mut">Água Boa · 12 km</div><div class="preco">R$ 9 /km</div><span class="selo">Disponível hoje</span></div></div>
+        <div class="cartao linha"><div class="foto"></div><div class="grow"><div class="nome">Carreta graneleira 30 t</div><div class="mut">Canarana · 74 km</div><div class="preco">R$ 8 /km</div><span class="selo">Disponível amanhã</span></div></div>
+      </div>
+      <div class="abas"><span><i></i>Início</span><span class="on"><i></i>Buscar</span><span><i></i>Pedidos</span><span><i></i>Anunciar</span><span><i></i>Conta</span></div></div>
+      <figcaption><b>Busca inteligente</b>Entende a frase, e só mostra veículo que aceita a carga.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="t" style="font-size:17px">Frete de móveis e mudanças</div>
+        <div class="mut">Nova Xavantina - MT · 0 km de você</div>
+        <div class="linha"><span class="t">R$ 9 <span class="mut">/km</span></span><span class="selo">Disponível hoje</span></div>
+        <div class="chips"><span class="chip">Baú</span><span class="chip">8.000 kg</span></div>
+        <div class="cartao"><div class="nome">Marta Silva — Transportadora — Nova Xavantina-MT</div><span class="mut">Nota 4,8 (12) · na AGROVINC desde 2026</span></div>
+        <div class="aviso"><b>WhatsApp a partir do Plano Básico</b><br>Por enquanto, toque em “Conversar” ou “Pedir orçamento”.</div>
+        <div style="flex:1"></div>
+        <div class="linha" style="padding-bottom:12px"><div class="btn cinza" style="width:44px">Zap</div><div class="btn contorno grow">Conversar</div><div class="btn grow">Pedir orçamento</div></div>
+      </div></div>
+      <figcaption><b>Anúncio e perfil</b>Nome profissional visível. WhatsApp liberado só no Básico.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="t">Meus veículos</div><div class="st">Cadastre uma vez, use em todos os anúncios</div>
+        <div class="cartao"><div class="nome">Mercedes-Benz Atego 2426</div><span class="mut">Caminhão baú · 8.000 kg</span><span class="mut">Cargas Gerais · Nova Xavantina - MT</span><b class="mut" style="color:var(--ok)">Livre agora · 2 dia(s) ocupado(s)</b><div class="linha"><div class="btn contorno grow">Editar</div><div class="btn contorno grow">Pausar</div></div></div>
+        <div class="cartao"><div class="nome">Randon Graneleira</div><span class="mut">Caminhão ou carreta graneleira · 30.000 kg</span><span class="mut">Agronegócio</span><b class="mut" style="color:var(--ok)">Livre a partir de 12/12</b></div>
+        <div style="flex:1"></div>
+        <div class="btn" style="margin-bottom:12px">Cadastrar veículo</div>
+      </div></div>
+      <figcaption><b>Meus veículos</b>Cada veículo tem a própria agenda.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="t" style="font-size:17px">Novo veículo</div>
+        <div class="st">Que tipo de veículo é?</div>
+        <div class="chips"><span class="chip">Carretinha</span><span class="chip on">Caminhão baú</span><span class="chip">Carreta sider</span><span class="chip">Graneleira</span><span class="chip">Prancha</span></div>
+        <div class="caixa"><b>Marca e modelo</b>Mercedes-Benz Atego 2426</div>
+        <div class="caixa"><b>Capacidade de carga (kg)</b>Entre 500 e 40.000</div>
+        <div class="st">Que cargas ele aceita?</div>
+        <div class="chips"><span class="chip on" style="background:var(--verde-claro);color:var(--acao);border-color:var(--acao)">Móveis</span><span class="chip on" style="background:var(--verde-claro);color:var(--acao);border-color:var(--acao)">Geladeiras</span><span class="chip on" style="background:var(--verde-claro);color:var(--acao);border-color:var(--acao)">Mudanças</span><span class="chip">Encomendas</span></div>
+        <div class="mut">Aparece em: Cargas Gerais</div>
+        <div class="aviso">Tipos como a carreta sider podem servir aos dois segmentos: o sistema pergunta em qual você atua, em vez de adivinhar.</div>
+      </div></div>
+      <figcaption><b>Cadastro de veículo</b>Só os campos que fazem sentido para o tipo.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="t" style="font-size:17px">Pedir transporte</div>
+        <div class="st">O que vai ser transportado?</div>
+        <div class="chips"><span class="chip on">Móveis</span><span class="chip">Geladeiras</span><span class="chip">Mudanças</span></div>
+        <div class="grade"><div class="caixa"><b>De onde sai?</b>Nova Xavantina - MT</div><div class="caixa"><b>Para onde vai?</b>Água Boa - MT</div></div>
+        <div class="st">Quando você precisa?</div>
+        <div class="chips"><span class="chip">qui 10</span><span class="chip on">sex 11</span><span class="chip">sáb 12</span></div>
+        <div class="aviso erro">Este veículo não está livre em 11/12. A próxima data livre é 13/12.</div>
+        <div class="btn contorno">Usar a próxima data livre (13/12)</div>
+        <div class="st">Outras opções que aceitam essa carga</div>
+        <div class="cartao"><div class="nome">Outro baú para entregas locais</div><span class="mut">Nova Xavantina - MT · R$ 7 /km</span></div>
+      </div></div>
+      <figcaption><b>Pedido objetivo</b>Confere carga e agenda antes de enviar e sugere alternativas.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="t">Pedidos de orçamento</div>
+        <div class="seg"><span>Que eu pedi</span><span class="on">Que recebi</span></div>
+        <div class="cartao">
+          <div class="linha"><span class="nome grow">Frete de móveis e mudanças</span><b class="mut" style="color:var(--acao)">Proposta enviada</b></div>
+          <span class="mut">Pedido de João Pereira · sex, 11/12</span>
+          <span class="mut" style="color:var(--suave)">Nova Xavantina - MT → Água Boa - MT</span>
+          <span class="mut" style="color:var(--suave)">Carga: Móveis</span>
+          <b class="nome">Proposta: R$ 2.500,00</b>
+          <div class="btn contorno">Conversar</div><div class="btn contorno">Mudar a proposta</div>
+        </div>
+        <div class="cartao">
+          <div class="linha"><span class="nome grow">Frete de móveis e mudanças</span><b class="mut" style="color:var(--acao)">Enviado</b></div>
+          <span class="mut">Pedido de Duda · sáb, 12/12</span>
+          <div class="btn">Aceitar pedido</div>
+          <span class="mut">O WhatsApp de quem pediu é liberado a partir do Plano Básico.</span>
+        </div>
+      </div>
+      <div class="abas"><span><i></i>Início</span><span><i></i>Buscar</span><span class="on"><i></i>Pedidos</span><span><i></i>Anunciar</span><span><i></i>Conta</span></div></div>
+      <figcaption><b>Pedidos e proposta</b>Fornecedor envia valor; quem pediu aceita.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular" style="background:var(--fundo)">
+        <div class="linha" style="background:var(--folha);border-bottom:1px solid var(--borda);padding:10px 12px"><span>‹</span><div class="grow"><div class="nome">Marta Silva</div><div class="mut">Frete de móveis e mudanças</div></div></div>
+        <div class="conteudo" style="padding-top:10px">
+          <div class="sistema">João fez um pedido de móveis para 11/12.</div>
+          <div class="bolha eu">Olá! Você faz mudança de Água Boa?<div class="mut" style="color:#cfe0d5;text-align:right">14:02 · lida</div></div>
+          <div class="bolha outro">Faço sim! Posso na quinta.</div>
+          <div class="sistema">Marta enviou uma proposta de R$ 2.500,00.</div>
+          <div class="bolha eu">Me chama no 66 99999-1234</div>
+          <div class="aviso"><b>Mensagem não enviada</b><br>Não dá para enviar números de telefone neste chat. O WhatsApp é liberado no Plano Básico.</div>
+          <div class="btn" style="margin-top:2px">Conhecer o Plano Básico</div>
+        </div>
+      </div>
+      <figcaption><b>Chat guardado no servidor</b>Avisos do sistema e filtro de contato no plano Gratuito.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="t">Meus negócios</div><div class="st">O que você já combinou</div>
+        <div class="cartao">
+          <div class="linha"><span class="nome grow">Frete de grãos graneleiro</span><b class="mut" style="color:var(--acao)">Em andamento</b></div>
+          <span class="mut">Com Marcos Motorista</span>
+          <span class="mut">Água Boa - MT → Querência - MT</span>
+          <span class="mut">Carga: Grãos · Data: 13/12</span>
+          <b class="nome">R$ 8.000,00</b>
+          <div class="btn contorno">Acompanhar a carga</div>
+        </div>
+        <div class="cartao">
+          <div class="linha"><span class="nome grow">Mudança residencial</span><b class="mut" style="color:var(--ok)">Concluído</b></div>
+          <span class="mut">Para Duda Cliente</span>
+          <b class="nome">R$ 2.500,00</b>
+          <div class="btn contorno">Avaliar quem contratou</div>
+        </div>
+        <div class="aviso">Motorista: iniciar → informar entrega. Quem contratou: confirmar recebimento. Parar no caminho não encerra nada.</div>
+      </div></div>
+      <figcaption><b>Meus negócios</b>Cada passo só por quem pode, na ordem certa.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="t" style="font-size:17px">Acompanhar a carga</div><div class="st">Localização do motorista</div>
+        <div class="mapa"></div>
+        <div class="cartao"><b class="nome" style="font-size:15px">Em movimento</b><span class="mut">Última posição agora há pouco</span><b style="font-family:var(--titulo);font-size:18px">42 km em linha reta até o destino</b><div class="btn contorno">Ver no mapa</div></div>
+        <div class="aviso">Perto do destino? Aparece uma sugestão para confirmar o recebimento. O GPS nunca conclui sozinho.</div>
+        <div class="aviso erro">Sem Plano Básico: “GPS a partir do Plano Básico”.</div>
+      </div></div>
+      <figcaption><b>GPS (Plano Básico)</b>O motorista autoriza ao iniciar; só os dois participantes veem.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="faixa"><div class="t">Planos</div><div class="st">Escolha o que combina com o seu momento</div></div>
+        <div class="cartao"><span class="nome" style="font-size:12px">Seu uso no plano Gratuito</span><div class="st">Ofertas ativas · 2 de 3</div><div class="barra"><i style="width:66%"></i></div><div class="st">Pedidos de transporte · 1 de 3</div><div class="barra"><i style="width:33%"></i></div></div>
+        <div class="cartao escuro"><span class="ouro">MAIS ESCOLHIDO</span><span class="t" style="font-size:19px">Básico</span><span class="t" style="font-size:22px">R$ 44,90 <span class="mut" style="font-size:11px">por mês</span></span><span class="ck">WhatsApp do anunciante liberado</span><span class="ck">Acompanhe a carga pelo GPS</span><div class="btn" style="background:#fff;color:var(--acao)">Assinar por R$ 44,90/mês</div></div>
+        <div class="cartao" style="border:1.5px solid #B8923A"><div class="linha"><span class="t" style="font-size:17px;flex:1">Pró</span><span class="selo" style="background:#F6EFDD;color:#B8923A">Para empresas</span></div><span class="ck">Equipe com gestores e motoristas</span><span class="ck">Motorista por veículo e por negócio</span></div>
+      </div></div>
+      <figcaption><b>Planos</b>Hierarquia clara: Básico em destaque, Pró para empresas, uso do Gratuito em barras.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="t">Minha conta</div>
+        <div class="cartao"><span class="mut">Nome</span><b class="nome">Marta Silva</b><span class="mut">Ocupação</span><b class="nome">Transportadora</b><span class="mut">Seu plano</span><b class="nome">Básico</b></div>
+        <div class="btn contorno">Editar meu perfil</div><div class="btn contorno">Minhas conversas</div><div class="btn contorno">Meus negócios</div><div class="btn contorno">Meus veículos</div><div class="btn contorno">Meus anúncios</div>
+        <div class="btn link">Excluir minha conta</div>
+      </div>
+      <div class="abas"><span><i></i>Início</span><span><i></i>Buscar</span><span><i></i>Pedidos</span><span><i></i>Anunciar</span><span class="on"><i></i>Conta</span></div></div>
+      <figcaption><b>Conta</b>Perfil (CPF nunca aparece), veículos, negócios e conversas.</figcaption>
+    </figure>
+
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="t" style="font-size:17px">Na Estrada</div><div class="st">Publique sua rota e ache carga para o retorno</div>
+        <div class="st">Com qual veículo?</div>
+        <div class="chips"><span class="chip on">Randon Graneleira</span><span class="chip">VW Delivery</span></div>
+        <div class="grade"><div class="caixa"><b>De onde sai?</b>Água Boa - MT</div><div class="caixa"><b>Para onde vai?</b>Querência - MT</div></div>
+        <div class="st">Quando sai?</div>
+        <div class="chips"><span class="chip">qui 10</span><span class="chip on">sex 11</span><span class="chip">sáb 12</span></div>
+        <div class="st">Quanto aceita desviar para pegar carga?</div>
+        <div class="chips"><span class="chip">25 km</span><span class="chip on">50 km</span><span class="chip">100 km</span></div>
+        <div class="aviso">Só a cidade e a data aparecem para os outros. Sua localização nunca é mostrada. A rota some sozinha depois da saída.</div>
+        <div class="btn">Publicar rota</div>
+      </div></div>
+      <figcaption><b>Na Estrada</b>Rota publicada em poucos toques, com validade.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="t" style="font-size:17px">Cargas para o retorno</div><div class="st">Água Boa - MT → Querência - MT</div>
+        <div class="aviso">Só mostramos cargas que o seu veículo aceita, que cabem, que são para a data da saída e ficam perto da sua rota.</div>
+        <div class="cartao"><div class="nome">Grãos · 20.000 kg</div><span class="mut">Água Boa - MT → Querência - MT</span><span class="mut">Para 11/12 · de Lia</span><span class="mut">Fica a 0 km da sua saída e a 0 km do seu destino</span><div class="btn contorno">Tenho interesse</div></div>
+        <div class="cartao"><div class="nome">Adubo, sementes e insumos · 12.000 kg</div><span class="mut">Canarana - MT → Querência - MT</span><span class="mut">Para 12/12 · de Paulo</span><b class="mut" style="color:var(--acao)">Oferta enviada</b></div>
+        <div class="aviso">É uma sugestão. A oferta é sua e quem publicou a carga decide se aceita.</div>
+      </div></div>
+      <figcaption><b>Retorno Inteligente</b>Sugere só carga compatível; a confirmação é humana.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="t" style="font-size:17px">Minha carga</div><div class="st">Ofertas e motoristas na estrada</div>
+        <div class="nome" style="font-size:14px">Ofertas recebidas</div>
+        <div class="cartao"><div class="nome">R$ 8.500,00</div><span class="mut">Marcos Motorista · nota 4,9 (31)</span><span class="mut">Caminhão ou carreta graneleira · Randon · 30.000 kg</span><div class="btn">Aceitar oferta</div><div class="btn link">Recusar</div></div>
+        <div class="nome" style="font-size:14px">Motoristas passando por esse trecho</div>
+        <div class="cartao"><div class="nome">Carlos Frete — Canarana-MT</div><span class="mut">Carreta graneleira · saída 11/12</span><div class="btn contorno">Chamar para levar</div></div>
+      </div></div>
+      <figcaption><b>Carga aberta</b>Aceitar uma oferta fecha a carga e cria o negócio.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="faixa"><div class="t">Na Estrada</div><div class="st">Publique sua rota e ache carga para o retorno</div></div>
+        <div class="caixa"><b>Quando sai?</b>ter, 22/12/2026 · toque para abrir o calendário</div>
+        <div class="cartao" style="padding:8px">
+          <div class="linha"><span style="width:24px">‹</span><b class="grow" style="text-align:center;font-size:13px">Dezembro 2026</b><span style="width:24px;text-align:right">›</span></div>
+          <div class="dias"><b>D</b><b>S</b><b>T</b><b>Q</b><b>Q</b><b>S</b><b>S</b>
+            <span class="x">29</span><span class="x">30</span><span class="h">1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+            <span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span>
+            <span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span>
+            <span>20</span><span>21</span><span class="p">22</span><span>23</span><span>24</span><span>25</span><span>26</span></div>
+        </div>
+        <div class="aviso">Calendário completo, mês a mês, com datas fora do prazo desabilitadas. Vale para rota, carga, pedido e agenda do veículo.</div>
+      </div></div>
+      <figcaption><b>Calendário completo</b>Qualquer dia dentro do prazo, não só os próximos três.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="faixa"><div class="t">Gestão de frotas</div><div class="st">Equipe, motoristas e negócios da sua empresa</div></div>
+        <div class="grade"><div class="caixa"><b style="font-size:18px">12</b>concluídos</div><div class="caixa"><b style="font-size:18px">3</b>em andamento</div></div>
+        <div class="nome" style="font-size:14px">Equipe</div>
+        <div class="cartao"><div class="nome">Mauro Motorista</div><span class="mut">Motorista</span></div>
+        <div class="cartao"><div class="nome">Gina Gestora</div><span class="mut">Gestor</span></div>
+        <div class="nome" style="font-size:14px">Veículos e motorista padrão</div>
+        <div class="cartao"><div class="nome">Randon Graneleira</div><div class="chips"><span class="chip">Sem motorista</span><span class="chip on">Mauro Motorista</span></div></div>
+      </div></div>
+      <figcaption><b>Gestão de frotas (Pró)</b>Opcional: equipe com papéis, motorista por veículo e por negócio, relatório.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="faixa"><div class="t">Acompanhar a carga</div><div class="st">Localização do motorista</div></div>
+        <div class="mapa" style="height:170px;position:relative"><svg viewBox="0 0 270 170" width="100%" height="100%" style="position:absolute;inset:0"><path d="M30 140 C70 120 90 60 140 80 S210 40 245 28" fill="none" stroke="#143B29" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="140" r="7" fill="#28734A" stroke="#fff" stroke-width="2"/><circle cx="245" cy="28" r="7" fill="#B5473C" stroke="#fff" stroke-width="2"/><circle cx="140" cy="80" r="9" fill="#1F6FEB" stroke="#fff" stroke-width="3"/></svg></div>
+        <div class="cartao"><b style="font-family:var(--titulo);font-size:17px">92 km por estrada · 1 h 20 min</b><span class="mut">Trajeto real pela estrada, não em linha reta. Última posição agora há pouco.</span><div class="btn contorno">Abrir no app de mapas</div></div>
+      </div></div>
+      <figcaption><b>Mapa real do GPS</b>Trajeto por estrada, caminhão, origem, destino e horário de chegada.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="faixa"><div class="t">Avisos</div><div class="st">2 para ver</div></div>
+        <div class="cartao" style="border-color:var(--ok);background:var(--verde-claro)"><div class="nome">● Motorista passando perto de Água Boa</div><span class="mut">Marcos vai de Querência para Nova Xavantina em 22/12.</span></div>
+        <div class="cartao" style="border-color:var(--ok);background:var(--verde-claro)"><div class="nome">● Carga para a sua rota</div><span class="mut">Grãos de Água Boa para Querência, 11/12. Toque para ver.</span></div>
+        <div class="cartao"><div class="nome">Você recebeu uma proposta</div><span class="mut">Marta enviou uma proposta de R$ 2.500,00.</span></div>
+        <div class="aviso">Chegam como notificação no celular, mesmo com o app fechado. Tocar abre a tela certa.</div>
+      </div></div>
+      <figcaption><b>Caixa de avisos</b>Nada se perde: o que chegou fica guardado.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular"><div class="conteudo">
+        <div class="faixa"><div class="t">Novo veículo</div><div class="st">Cadastre uma vez e use em todos os anúncios</div></div>
+        <div class="st">Fotos do veículo (até 6)</div>
+        <div class="linha"><div class="foto" style="width:78px;height:78px"></div><div class="foto" style="width:78px;height:78px;background:linear-gradient(160deg,#5A6F3A,#2C4422)"></div><div class="caixa" style="width:78px;height:78px;display:grid;place-items:center;border-style:dashed;color:var(--ok)">Galeria</div></div>
+        <div class="st">Livre a partir de</div><div class="caixa">Escolher no calendário</div>
+        <div class="aviso">Quem contrata vê as fotos no anúncio, e o motorista na estrada aparece com a foto do caminhão.</div>
+      </div></div>
+      <figcaption><b>Fotos do veículo</b>A pessoa sabe exatamente qual é o veículo.</figcaption>
+    </figure>
+  </div>
+
+  <h2 class="secao">Painel da equipe</h2>
+  <p class="ajuda">Abas novas: <b>Negócios</b>, <b>Veículos</b> (pausar), <b>Na Estrada e cargas</b> (cancelar) e <b>Chat barrado</b> e <b>Auditoria</b> (tudo o que a equipe muda fica registrado). Na ficha de cada usuário, a equipe libera ou tira o <b>Plano Pró</b> por uma data.</p>
+</main>
+
+<footer>
+  <b>O que existe de verdade por trás destas telas</b>
+  <ul>
+    <li>Banco de dados com migrações novas (segmentos, veículos, perfil, pedidos e operações, chat, GPS e avaliações).</li>
+    <li>Regras no servidor: plano, limites do Gratuito, WhatsApp, GPS e filtro de contato não dependem do botão do app.</li>
+    <li>181 testes do servidor passando com banco real; o app compila para web.</li>
+    <li>Ainda não testado em celular Android/iPhone. Compartilhar localização com o app fechado e notificação por WhatsApp para propostas ficam para uma próxima etapa.</li>
+  </ul>
+</footer>
+</body>
+</html>

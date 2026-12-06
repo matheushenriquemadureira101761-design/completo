@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGROVINC · Opções de visual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,system-ui,sans-serif;background:#E7E9E4;color:#1B2B24;-webkit-font-smoothing:antialiased}
+  header.topo{padding:30px 20px 10px;text-align:center}
+  header.topo h1{font:700 24px Inter;letter-spacing:-.3px}
+  header.topo p{color:#566159;font-size:14px;margin-top:6px}
+  .opcao{max-width:1240px;margin:26px auto 0;padding:0 16px}
+  .opcao>h2{font:700 20px Inter;display:flex;align-items:center;gap:10px}
+  .opcao>h2 span{background:#1B2B24;color:#fff;border-radius:8px;padding:2px 10px;font-size:14px}
+  .opcao>p{color:#566159;font-size:13.5px;margin:6px 0 16px;max-width:760px;line-height:1.5}
+  .trilho{display:flex;flex-wrap:wrap;justify-content:center;gap:34px 26px;padding:6px 4px 28px}
+  .celular{flex:none;width:300px;height:620px;border-radius:38px;border:8px solid #15191A;overflow:hidden;position:relative;box-shadow:0 22px 44px rgba(20,40,30,.22);scroll-snap-align:center;display:flex;flex-direction:column;background:var(--bg)}
+  .celular .nome-tela{position:absolute;bottom:-26px}
+  .rotulo{flex:none;width:300px;text-align:center;font-size:12.5px;color:#566159;margin-top:-14px}
+  .coluna{display:flex;flex-direction:column;gap:8px;flex:none}
+  .tela{flex:1;overflow:hidden;position:relative;display:flex;flex-direction:column}
+  .rolagem{flex:1;overflow:hidden;display:flex;flex-direction:column}
+  .rolagem>*{flex-shrink:0}
+  .rolagem>.cresce{flex:1 1 auto}
+  svg{display:block}
+
+  /* ====== peças comuns (usam as variáveis do tema) ====== */
+  .tema{font-family:var(--corpo);color:var(--texto);background:var(--bg)}
+  .tit{font-family:var(--titulo);letter-spacing:var(--tit-ls,0)}
+  .barra-status{height:30px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 18px;font-size:11px;font-weight:600}
+  .abas{flex:none;display:flex;justify-content:space-around;padding:9px 6px 14px;background:var(--aba-bg);border-top:1px solid var(--borda)}
+  .aba{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--mudo);font-weight:600}
+  .aba.on{color:var(--prim)}
+  .aba.on .pilula-aba{background:var(--prim-claro)}
+  .pilula-aba{width:44px;height:26px;border-radius:13px;display:grid;place-items:center}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:var(--r-btn);font-weight:700;font-size:14px;background:var(--prim);color:var(--prim-texto);box-shadow:var(--sombra-btn)}
+  .btn.sec{background:transparent;color:var(--prim);border:1.5px solid var(--prim);box-shadow:none}
+  .btn.ouro{background:var(--acento);color:var(--acento-texto)}
+  .cartao{background:var(--cartao);border-radius:var(--r-card);box-shadow:var(--sombra);border:1px solid var(--borda)}
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:6px 10px;border-radius:999px;background:var(--chip);color:var(--chip-texto)}
+  .mudo{color:var(--mudo);font-size:11.5px}
+  .icone{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ====== Opção A: Floresta Premium ====== */
+  .A{--bg:#F5F3EC;--cartao:#fff;--borda:#E6E2D6;--texto:#17271F;--mudo:#7B857E;--prim:#0F3D2E;--prim-texto:#fff;--prim-claro:#DDE9E1;--acento:#C9A44C;--acento-texto:#2B2209;--chip:#EAF0EB;--chip-texto:#0F3D2E;--aba-bg:#fff;
+     --r-card:20px;--r-btn:14px;--sombra:0 6px 20px rgba(15,61,46,.08);--sombra-btn:0 6px 14px rgba(15,61,46,.28);--corpo:Inter,sans-serif;--titulo:Fraunces,Georgia,serif;--tit-ls:-.3px}
+  .A .hero{background:radial-gradient(120% 90% at 100% 0%,#1B5A44 0%,#0F3D2E 55%,#0B2E22 100%);color:#fff;padding:0 18px 56px;border-radius:0 0 30px 30px;position:relative;overflow:hidden}
+  .A .hero:before{content:"";position:absolute;inset:0;background:repeating-radial-gradient(ellipse at 120% -10%,rgba(255,255,255,.05) 0 1px,transparent 1px 22px)}
+  .A .hero>*{position:relative}
+  .A .busca{margin:-26px 18px 0;background:#fff;border-radius:16px;height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;box-shadow:0 12px 26px rgba(15,61,46,.2);color:#7B857E;font-size:13px;position:relative}
+
+  /* ====== Opção B: Moderno e direto ====== */
+  .B{--bg:#F6F7F6;--cartao:#fff;--borda:#E8EBE8;--texto:#0E1A14;--mudo:#6E7A73;--prim:#0E3B2B;--prim-texto:#fff;--prim-claro:#E4F3E9;--acento:#B9E54A;--acento-texto:#0E1A14;--chip:#EEF1EE;--chip-texto:#33423A;--aba-bg:#fff;
+     --r-card:24px;--r-btn:999px;--sombra:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05);--sombra-btn:none;--corpo:'Plus Jakarta Sans',Inter,sans-serif;--titulo:'Plus Jakarta Sans',Inter,sans-serif;--tit-ls:-.6px}
+  .B .busca{background:#fff;border-radius:999px;height:54px;display:flex;align-items:center;gap:10px;padding:0 20px;box-shadow:var(--sombra);color:#6E7A73;font-size:13.5px;border:1px solid var(--borda)}
+  .B .bolha{width:46px;height:46px;border-radius:16px;display:grid;place-items:center}
+
+  /* ====== Opção C: Terra e campo ====== */
+  .C{--bg:#FAF6EE;--cartao:#FFFDF8;--borda:#EADFCB;--texto:#2A2418;--mudo:#8A7E67;--prim:#3E5A2C;--prim-texto:#fff;--prim-claro:#E7EDD9;--acento:#C8643B;--acento-texto:#fff;--chip:#F1E8D6;--chip-texto:#5C4A22;--aba-bg:#FFFDF8;
+     --r-card:18px;--r-btn:12px;--sombra:0 4px 14px rgba(90,70,30,.1);--sombra-btn:0 4px 0 #2B4020;--corpo:Inter,sans-serif;--titulo:'DM Serif Display',Georgia,serif}
+  .C .faixa-c{padding:6px 18px 18px;background:linear-gradient(#F3E9D3,#FAF6EE)}
+  .C .busca{background:#fff;border:2px solid #3E5A2C;border-radius:14px;height:50px;display:flex;align-items:center;gap:10px;padding:0 14px;color:#8A7E67;font-size:13px}
+</style>
+</head>
+<body>
+<header class="topo">
+  <h1>Três direções de visual para a AGROVINC</h1>
+  <p>As mesmas telas (Início, Anúncio, Planos) em cada direção. Escolha uma e diga o que quer ajustar.</p>
+</header>
+<main id="raiz"></main>
+
+<script>
+/* ---------- ícones ---------- */
+const I = {
+  busca:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  sino:'<path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7zM10 20a2 2 0 004 0"/>',
+  casa:'<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',
+  lupa:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  lista:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>',
+  mais:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  pessoa:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  caminhao:'<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8z"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/>',
+  trator:'<circle cx="7" cy="16" r="4"/><circle cx="18" cy="17" r="2.5"/><path d="M11 16h5.5M7 12V6h5l2 4h4v4"/>',
+  rota:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M6 16V9a3 3 0 013-3h5"/>',
+  check:'<path d="M20 6L9 17l-5-5"/>',
+  pin:'<path d="M12 21s7-6 7-12a7 7 0 10-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  estrela:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  seta:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  voltar:'<path d="M15 18l-6-6 6-6"/>',
+  zap:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  escudo:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+};
+const ic = (n, s=20) => `<svg class="icone" style="width:${s}px;height:${s}px" viewBox="0 0 24 24">${I[n]}</svg>`;
+
+/* ---------- ilustração de paisagem (sem foto, mas com clima) ---------- */
+function paisagem(tema, h, tipo='caminhao') {
+  const p = {
+    A:['#F2D98A','#9CC4A5','#2C6B50','#124634','#0B2E22'],
+    B:['#DFF0C8','#A9D98A','#4DA05A','#1E6B45','#0E3B2B'],
+    C:['#F6D2A5','#E3A86F','#9A8B3E','#5C7A33','#3E5A2C'],
+  }[tema];
+  const veic = tipo === 'caminhao'
+    ? `<g transform="translate(62 ${h-62})"><rect x="0" y="6" width="74" height="32" rx="3" fill="#fff" opacity=".96"/><path d="M74 14h20l12 14v10H74z" fill="${p[4]}"/><rect x="80" y="18" width="12" height="9" rx="1" fill="#CFE8F5"/><circle cx="18" cy="42" r="8" fill="#14191A"/><circle cx="18" cy="42" r="3.2" fill="#9AA"/><circle cx="52" cy="42" r="8" fill="#14191A"/><circle cx="52" cy="42" r="3.2" fill="#9AA"/><circle cx="96" cy="42" r="8" fill="#14191A"/><circle cx="96" cy="42" r="3.2" fill="#9AA"/></g>`
+    : `<g transform="translate(70 ${h-64})"><path d="M10 40V14h30l8 16h22v12z" fill="${p[4]}"/><rect x="18" y="19" width="16" height="11" rx="1" fill="#CFE8F5"/><circle cx="26" cy="46" r="15" fill="#14191A"/><circle cx="26" cy="46" r="6" fill="#B9C0BC"/><circle cx="68" cy="50" r="10" fill="#14191A"/><circle cx="68" cy="50" r="4" fill="#B9C0BC"/></g>`;
+  return `<svg viewBox="0 0 300 ${h}" width="100%" height="${h}" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="c${tema}${h}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p[0]}"/><stop offset="1" stop-color="${p[1]}"/></linearGradient></defs>
+    <rect width="300" height="${h}" fill="url(#c${tema}${h})"/>
+    <circle cx="236" cy="${h*.28}" r="${h*.14}" fill="#fff" opacity=".7"/>
+    <path d="M0 ${h*.62} C60 ${h*.5} 110 ${h*.56} 170 ${h*.52} S260 ${h*.46} 300 ${h*.54} V${h} H0z" fill="${p[2]}" opacity=".85"/>
+    <path d="M0 ${h*.74} C70 ${h*.64} 140 ${h*.72} 210 ${h*.67} S280 ${h*.66} 300 ${h*.7} V${h} H0z" fill="${p[3]}"/>
+    <path d="M0 ${h*.86} C80 ${h*.8} 160 ${h*.88} 300 ${h*.82} V${h} H0z" fill="${p[4]}"/>
+    ${veic}</svg>`;
+}
+
+const status = (cor='currentColor') => `<div class="barra-status" style="color:${cor}"><span>9:41</span><span>●●● ▮</span></div>`;
+const abas = (on) => `<div class="abas">${[['casa','Início'],['lupa','Buscar'],['lista','Pedidos'],['mais','Anunciar'],['pessoa','Conta']].map(([i,t],k)=>`<div class="aba ${k===on?'on':''}"><div class="pilula-aba">${ic(i,19)}</div>${t}</div>`).join('')}</div>`;
+
+/* ---------- Telas: cada tema monta do seu jeito ---------- */
+const TELAS = {
+A: {
+  inicio: () => `${''}
+    <div class="rolagem">
+      <div class="hero">${status('#fff')}
+        <div style="display:flex;align-items:center;gap:10px;margin-top:2px">
+          <div style="width:34px;height:34px;border-radius:11px;background:#C9A44C;display:grid;place-items:center;color:#2B2209;font:700 18px Fraunces">A</div>
+          <b style="letter-spacing:2px;font-size:12px">AGROVINC</b>
+          <div style="margin-left:auto;display:flex;gap:8px">
+            <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;position:relative">${ic('sino',18)}<i style="position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:#C9A44C"></i></div>
+          </div>
+        </div>
+        <div class="tit" style="font-size:29px;line-height:1.1;margin-top:20px;font-weight:600">Boa noite,<br>Matheus</div>
+        <div style="opacity:.75;font-size:13px;margin-top:8px">O que você precisa transportar hoje?</div>
+      </div>
+      <div class="busca">${ic('busca',18)} Pesquisar fretes, máquinas, serviços…</div>
+      <div style="padding:18px 18px 0;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        ${[['caminhao','Cargas Gerais','Mudanças, móveis e entregas','#E9F0EA'],['trator','Agronegócio','Grãos, máquinas e pranchas','#F4ECD3']].map(([i,t,s,c])=>`
+        <div class="cartao" style="padding:14px"><div style="width:44px;height:44px;border-radius:14px;background:${c};display:grid;place-items:center;color:#0F3D2E">${ic(i,24)}</div><div style="font-weight:700;font-size:14px;margin-top:12px">${t}</div><div class="mudo" style="margin-top:3px;line-height:1.35">${s}</div></div>`).join('')}
+      </div>
+      <div style="padding:20px 18px 8px;display:flex;justify-content:space-between;align-items:baseline"><div class="tit" style="font-size:19px;font-weight:600">Na estrada agora</div><span style="font-size:12px;color:#0F3D2E;font-weight:700">Ver todos</span></div>
+      <div style="padding:0 18px"><div class="cartao" style="overflow:hidden">
+        <div style="position:relative">${paisagem('A',110)}<span class="chip" style="position:absolute;left:10px;top:10px;background:#fff;color:#0F3D2E">${ic('rota',13)} Querência → Nova Xavantina</span></div>
+        <div style="padding:12px 14px;display:flex;align-items:center;gap:10px"><div style="width:36px;height:36px;border-radius:50%;background:#DDE9E1;display:grid;place-items:center;font-weight:700;color:#0F3D2E">M</div><div style="flex:1"><div style="font-weight:700;font-size:13px">Marcos · Randon Graneleira</div><div class="mudo">Sai sex, 22/12 · aceita desvio de 50 km</div></div><div style="color:#C9A44C;display:flex;align-items:center;gap:3px;font-weight:700;font-size:12px">${ic('estrela',14)}4,9</div></div>
+      </div></div>
+    </div>${abas(0)}`,
+  anuncio: () => `
+    <div class="rolagem" style="position:relative">
+      <div style="position:relative">${paisagem('A',230)}<div style="position:absolute;top:34px;left:14px;width:40px;height:40px;border-radius:50%;background:rgba(15,61,46,.8);color:#fff;display:grid;place-items:center">${ic('voltar',20)}</div><div style="position:absolute;top:34px;right:14px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.92);color:#0F3D2E;display:grid;place-items:center">${ic('estrela',19)}</div>
+        <div style="position:absolute;bottom:12px;left:14px;display:flex;gap:6px"><span class="chip" style="background:#fff">1/5</span></div></div>
+      <div style="margin-top:-22px;background:var(--bg);border-radius:26px 26px 0 0;padding:20px 18px 0;position:relative;flex:1">
+        <div style="display:flex;gap:6px"><span class="chip">Cargas Gerais</span><span class="chip" style="background:#F4ECD3;color:#6B5513">Disponível hoje</span></div>
+        <div class="tit" style="font-size:23px;line-height:1.15;margin-top:10px;font-weight:600">Mudanças e entregas com baú</div>
+        <div class="mudo" style="display:flex;align-items:center;gap:4px;margin-top:6px">${ic('pin',14)} Nova Xavantina - MT · atende até 200 km</div>
+        <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px"><span class="tit" style="font-size:30px;font-weight:700;color:#0F3D2E">R$ 9</span><span class="mudo">por km · sob consulta</span></div>
+        <div class="cartao" style="padding:12px;margin-top:14px;display:flex;gap:10px;align-items:center"><div style="width:44px;height:44px;border-radius:50%;background:#DDE9E1;display:grid;place-items:center;font-weight:700;color:#0F3D2E">M</div><div style="flex:1"><div style="font-weight:700;font-size:13.5px">Marta Silva</div><div class="mudo">Transportadora · ★ 4,8 (31) · desde 2026</div></div>${ic('escudo',20)}</div>
+        <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap"><span class="chip">Baú 8 t</span><span class="chip">Móveis</span><span class="chip">Eletrodomésticos</span></div>
+      </div>
+      <div style="padding:12px 18px 18px;background:#fff;border-top:1px solid var(--borda);display:flex;gap:10px"><div class="btn sec" style="flex:1">Conversar</div><div class="btn" style="flex:1.3">Pedir orçamento</div></div>
+    </div>`,
+  planos: () => `
+    <div class="rolagem">
+      <div style="background:#0F3D2E;color:#fff;padding:0 18px 22px;border-radius:0 0 28px 28px">${status('#fff')}<div class="tit" style="font-size:26px;font-weight:600;margin-top:6px">Escolha seu plano</div><div style="opacity:.75;font-size:13px;margin-top:6px">Comece de graça. Cresça quando precisar.</div></div>
+      <div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px;flex:1">
+        <div class="cartao" style="padding:14px"><div style="display:flex;justify-content:space-between;align-items:center"><b class="tit" style="font-size:18px;font-weight:600">Gratuito</b><span class="chip">Seu plano</span></div><div class="mudo" style="margin-top:6px;line-height:1.5">3 ofertas · 3 pedidos · chat · Na Estrada</div></div>
+        <div style="background:linear-gradient(160deg,#145A43,#0B2E22);color:#fff;border-radius:22px;padding:18px;position:relative;box-shadow:0 14px 30px rgba(15,61,46,.35)">
+          <span style="position:absolute;top:-10px;left:16px;background:#C9A44C;color:#2B2209;font-size:10px;font-weight:800;letter-spacing:1px;padding:4px 10px;border-radius:8px">MAIS ESCOLHIDO</span>
+          <div class="tit" style="font-size:22px;font-weight:600">Básico</div>
+          <div style="margin:6px 0 12px"><span class="tit" style="font-size:34px;font-weight:700">R$ 29,90</span><span style="opacity:.7;font-size:12px"> /mês</span></div>
+          ${['WhatsApp do anunciante liberado','Acompanhe a carga pelo GPS','Tudo do plano Gratuito'].map(t=>`<div style="display:flex;gap:9px;align-items:center;font-size:13px;margin:7px 0"><span style="width:20px;height:20px;border-radius:50%;background:rgba(201,164,76,.25);color:#E7C877;display:grid;place-items:center">${ic('check',12)}</span>${t}</div>`).join('')}
+          <div class="btn ouro" style="margin-top:14px">Assinar agora</div>
+        </div>
+        <div class="cartao" style="padding:14px;border:1.5px solid #C9A44C"><div style="display:flex;justify-content:space-between;align-items:center"><b class="tit" style="font-size:18px;font-weight:600">Pró</b><span class="chip" style="background:#F4ECD3;color:#6B5513">Para empresas</span></div><div class="mudo" style="margin-top:6px;line-height:1.5">Equipe, motoristas e relatório da frota</div></div>
+      </div>
+    </div>${abas(4)}`,
+},
+
+B: {
+  inicio: () => `
+    <div class="rolagem" style="padding:0 18px">
+      ${status()}
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+        <div style="display:flex;align-items:center;gap:9px"><div style="width:36px;height:36px;border-radius:12px;background:#0E3B2B;color:#B9E54A;display:grid;place-items:center;font:800 17px 'Plus Jakarta Sans'">A</div><b style="font-size:15px;letter-spacing:-.3px">agrovinc</b></div>
+        <div style="display:flex;gap:8px"><div class="bolha" style="width:40px;height:40px;background:#fff;box-shadow:var(--sombra);border-radius:50%;position:relative">${ic('sino',18)}<i style="position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:#E5484D"></i></div></div>
+      </div>
+      <div class="tit" style="font-size:31px;line-height:1.05;font-weight:800;margin-top:24px">Precisou<br>transportar?<br><span style="background:linear-gradient(transparent 62%,#B9E54A 62%)">Achou aqui.</span></div>
+      <div class="busca" style="margin-top:20px">${ic('busca',18)} Para onde vai a carga?</div>
+      <div style="display:flex;gap:8px;margin-top:12px;overflow:hidden"><span class="chip" style="background:#0E3B2B;color:#fff">Tudo</span><span class="chip">Cargas Gerais</span><span class="chip">Agronegócio</span><span class="chip">Máquinas</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px">
+        <div style="background:#0E3B2B;color:#fff;border-radius:24px;padding:16px;height:128px;display:flex;flex-direction:column;justify-content:space-between"><div style="width:42px;height:42px;border-radius:14px;background:rgba(185,229,74,.18);color:#B9E54A;display:grid;place-items:center">${ic('caminhao',24)}</div><div><b style="font-size:15px">Cargas Gerais</b><div style="font-size:11px;opacity:.7;margin-top:2px">Mudanças e entregas</div></div></div>
+        <div style="background:#B9E54A;color:#0E1A14;border-radius:24px;padding:16px;height:128px;display:flex;flex-direction:column;justify-content:space-between"><div style="width:42px;height:42px;border-radius:14px;background:rgba(14,59,43,.12);display:grid;place-items:center">${ic('trator',24)}</div><div><b style="font-size:15px">Agronegócio</b><div style="font-size:11px;opacity:.7;margin-top:2px">Grãos e máquinas</div></div></div>
+      </div>
+      <div class="cartao" style="margin-top:14px;padding:14px;display:flex;align-items:center;gap:12px"><div class="bolha" style="background:#E4F3E9;color:#0E3B2B">${ic('rota',22)}</div><div style="flex:1"><b style="font-size:13.5px">Motorista na sua rota</b><div class="mudo">Querência → Nova Xavantina · sex 22</div></div>${ic('seta',18)}</div>
+    </div>${abas(0)}`,
+  anuncio: () => `
+    <div class="rolagem" style="position:relative">
+      <div style="padding:0 14px;position:relative"><div style="position:absolute;inset:0;padding:30px 14px 0;display:flex;justify-content:space-between;z-index:2;height:80px"><div style="width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:var(--sombra)">${ic('voltar',20)}</div><div style="width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:var(--sombra)">${ic('estrela',19)}</div></div>
+        <div style="margin-top:6px;border-radius:30px;overflow:hidden">${paisagem('B',250)}</div></div>
+      <div style="padding:16px 18px 0;flex:1">
+        <div style="display:flex;gap:6px"><span class="chip" style="background:#0E3B2B;color:#fff">Cargas Gerais</span><span class="chip" style="background:#B9E54A;color:#0E1A14">Livre hoje</span></div>
+        <div class="tit" style="font-size:24px;line-height:1.1;font-weight:800;margin-top:12px">Mudanças e entregas com baú</div>
+        <div class="mudo" style="margin-top:6px;display:flex;gap:4px;align-items:center">${ic('pin',14)} Nova Xavantina · até 200 km</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px">${[['R$ 9','por km'],['8 t','capacidade'],['4,8 ★','31 avaliações']].map(([a,b])=>`<div class="cartao" style="padding:10px;text-align:center;border-radius:18px"><div class="tit" style="font-weight:800;font-size:16px">${a}</div><div class="mudo" style="font-size:10.5px">${b}</div></div>`).join('')}</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:14px"><div style="width:42px;height:42px;border-radius:50%;background:#E4F3E9;display:grid;place-items:center;font-weight:800;color:#0E3B2B">M</div><div style="flex:1"><b style="font-size:13.5px">Marta Silva</b><div class="mudo">Transportadora · verificada</div></div>${ic('escudo',20)}</div>
+      </div>
+      <div style="padding:10px 18px 18px;display:flex;gap:10px"><div class="btn sec" style="flex:1">Conversar</div><div class="btn" style="flex:1.4">Pedir orçamento</div></div>
+    </div>`,
+  planos: () => `
+    <div class="rolagem" style="padding:0 18px">${status()}
+      <div class="tit" style="font-size:28px;font-weight:800;line-height:1.05;margin-top:6px">Escolha<br>seu plano</div>
+      <div style="display:flex;gap:6px;margin-top:14px"><span class="chip" style="background:#0E3B2B;color:#fff">Mensal</span><span class="chip">Anual −20%</span></div>
+      <div style="background:#0E3B2B;color:#fff;border-radius:28px;padding:20px;margin-top:16px;position:relative">
+        <span style="position:absolute;top:16px;right:16px;background:#B9E54A;color:#0E1A14;font-size:10px;font-weight:800;padding:5px 10px;border-radius:999px">POPULAR</span>
+        <div style="font-weight:700;font-size:14px;opacity:.8">Básico</div>
+        <div style="margin:4px 0 12px"><span class="tit" style="font-size:42px;font-weight:800;letter-spacing:-1.5px">R$29</span><span style="font-size:20px;font-weight:700">,90</span><span style="opacity:.6;font-size:12px"> /mês</span></div>
+        ${['WhatsApp liberado','GPS da carga','Tudo do Gratuito'].map(t=>`<div style="display:flex;gap:9px;align-items:center;font-size:13px;margin:8px 0"><span style="width:20px;height:20px;border-radius:50%;background:#B9E54A;color:#0E1A14;display:grid;place-items:center">${ic('check',12)}</span>${t}</div>`).join('')}
+        <div class="btn ouro" style="margin-top:16px;height:50px">Começar agora</div>
+      </div>
+      <div class="cartao" style="margin-top:12px;padding:14px;display:flex;justify-content:space-between;align-items:center"><div><b>Gratuito</b><div class="mudo">3 ofertas · 3 pedidos</div></div><span class="chip" style="background:#E4F3E9;color:#0E3B2B">Seu plano</span></div>
+      <div class="cartao" style="margin-top:10px;padding:14px;display:flex;justify-content:space-between;align-items:center"><div><b>Pró</b><div class="mudo">Frota e equipe</div></div><span class="chip">Em breve</span></div>
+    </div>${abas(4)}`,
+},
+
+C: {
+  inicio: () => `
+    <div class="rolagem">
+      <div class="faixa-c">${status()}
+        <div style="display:flex;align-items:center;gap:9px"><div style="width:36px;height:36px;border-radius:10px;background:#3E5A2C;color:#fff;display:grid;place-items:center;font:400 20px 'DM Serif Display'">A</div><b style="font:400 18px 'DM Serif Display'">AGROVINC</b><div style="margin-left:auto;width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid #EADFCB;display:grid;place-items:center">${ic('sino',18)}</div></div>
+        <div class="tit" style="font-size:30px;line-height:1.08;margin-top:18px">Do pequeno frete<br>às grandes safras.</div>
+        <div class="mudo" style="margin-top:8px;font-size:12.5px">Precisou transportar? Encontrou na Agrovinc.</div>
+        <div class="busca" style="margin-top:16px">${ic('busca',18)} O que você procura?</div>
+      </div>
+      <div style="padding:6px 18px 0;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        ${[['caminhao','Cargas Gerais','Mudanças e entregas'],['trator','Agronegócio','Grãos e máquinas']].map(([i,t,s],k)=>`<div class="cartao" style="padding:0;overflow:hidden"><div style="height:74px;position:relative">${paisagem('C',74,k?'trator':'caminhao')}</div><div style="padding:10px 12px 12px"><b style="font-size:13.5px">${t}</b><div class="mudo">${s}</div></div></div>`).join('')}
+      </div>
+      <div style="padding:18px 18px 8px" class="tit"><span style="font-size:19px">Perto de você</span></div>
+      <div style="padding:0 18px"><div class="cartao" style="display:flex;gap:12px;padding:10px;align-items:center"><div style="width:78px;height:78px;border-radius:14px;overflow:hidden;flex:none">${paisagem('C',78)}</div><div style="flex:1"><b style="font-size:13.5px">Plantadeira 13 linhas</b><div class="mudo">Nova Xavantina · 0 km</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><b style="color:#3E5A2C">R$ 95/ha</b><span class="chip" style="background:#F6E1D6;color:#9A431F">Livre hoje</span></div></div></div></div>
+    </div>${abas(0)}`,
+  anuncio: () => `
+    <div class="rolagem" style="position:relative">
+      <div style="position:relative">${paisagem('C',230)}<div style="position:absolute;top:34px;left:14px;width:40px;height:40px;border-radius:12px;background:#FFFDF8;display:grid;place-items:center">${ic('voltar',20)}</div><div style="position:absolute;top:34px;right:14px;width:40px;height:40px;border-radius:12px;background:#FFFDF8;display:grid;place-items:center;color:#C8643B">${ic('estrela',19)}</div></div>
+      <div style="padding:16px 18px 0;flex:1">
+        <div class="tit" style="font-size:26px;line-height:1.08">Mudanças e entregas com baú</div>
+        <div class="mudo" style="margin-top:6px;display:flex;gap:4px;align-items:center">${ic('pin',14)} Nova Xavantina - MT</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:12px 14px;background:#F1E8D6;border-radius:14px"><div><div class="mudo">A partir de</div><b class="tit" style="font-size:24px;color:#3E5A2C">R$ 9<span style="font:500 12px Inter;color:#8A7E67">/km</span></b></div><span class="chip" style="background:#C8643B;color:#fff">Livre hoje</span></div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:12px"><div style="width:42px;height:42px;border-radius:50%;background:#E7EDD9;display:grid;place-items:center;font:400 18px 'DM Serif Display';color:#3E5A2C">M</div><div style="flex:1"><b style="font-size:13.5px">Marta Silva</b><div class="mudo">Transportadora · ★ 4,8 (31)</div></div></div>
+        <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap"><span class="chip">Baú 8 t</span><span class="chip">Móveis</span><span class="chip">Geladeiras</span></div>
+      </div>
+      <div style="padding:12px 18px 18px;border-top:1px solid var(--borda);display:flex;gap:10px"><div class="btn sec" style="flex:1">Conversar</div><div class="btn" style="flex:1.3">Pedir orçamento</div></div>
+    </div>`,
+  planos: () => `
+    <div class="rolagem">
+      <div class="faixa-c">${status()}<div class="tit" style="font-size:28px">Escolha seu plano</div><div class="mudo" style="margin-top:6px">Sem fidelidade. Cancele quando quiser.</div></div>
+      <div style="padding:6px 18px 0;display:flex;flex-direction:column;gap:12px;flex:1">
+        <div class="cartao" style="padding:14px"><div style="display:flex;justify-content:space-between"><b class="tit" style="font-size:19px">Gratuito</b><span class="chip">Seu plano</span></div><div class="mudo" style="margin-top:6px">3 ofertas · 3 pedidos · chat</div></div>
+        <div style="background:#3E5A2C;color:#fff;border-radius:20px;padding:18px;box-shadow:0 5px 0 #2B4020;position:relative"><span style="position:absolute;top:-10px;right:16px;background:#C8643B;color:#fff;font-size:10px;font-weight:800;padding:4px 10px;border-radius:8px;letter-spacing:.8px">RECOMENDADO</span>
+          <b class="tit" style="font-size:23px">Básico</b><div style="margin:6px 0 10px"><b class="tit" style="font-size:34px">R$ 29,90</b><span style="opacity:.7;font-size:12px"> /mês</span></div>
+          ${['WhatsApp do anunciante','GPS da carga','Tudo do Gratuito'].map(t=>`<div style="display:flex;gap:9px;align-items:center;font-size:13px;margin:7px 0"><span style="width:20px;height:20px;border-radius:6px;background:rgba(255,255,255,.2);display:grid;place-items:center">${ic('check',12)}</span>${t}</div>`).join('')}
+          <div class="btn" style="background:#FAF6EE;color:#3E5A2C;margin-top:14px;box-shadow:0 4px 0 #D9CDB4">Assinar</div></div>
+        <div class="cartao" style="padding:14px;border:1.5px dashed #C8643B"><div style="display:flex;justify-content:space-between"><b class="tit" style="font-size:19px">Pró</b><span class="chip" style="background:#F6E1D6;color:#9A431F">Frotas</span></div><div class="mudo" style="margin-top:6px">Equipe, motoristas e relatório</div></div>
+      </div>
+    </div>${abas(4)}`,
+},
+};
+
+const DADOS = {
+  A: ['Opção A · Floresta Premium', 'Elegante e confiável. Verde-floresta profundo, dourado discreto, títulos em serifa (tipo revista) e cartões grandes com ilustração. Passa seriedade: bom para quem lida com cargas e dinheiro.'],
+  B: ['Opção B · Moderno e direto', 'Estilo dos apps de hoje (fintech e logística). Muito espaço em branco, números grandes, botões em pílula, verde-escuro com verde-limão de destaque. Frases fortes e leitura rápida.'],
+  C: ['Opção C · Terra e campo', 'Mais caloroso e regional. Fundo creme, verde-oliva, terracota nos destaques, títulos em serifa suave e botões "de relevo". Parece um app do campo, não de escritório.'],
+};
+const NOMES = { inicio:'Início', anuncio:'Anúncio', planos:'Planos' };
+document.getElementById('raiz').innerHTML = ['A','B','C'].map((k) => `
+  <section class="opcao"><h2><span>${k}</span>${DADOS[k][0].split('· ')[1]}</h2><p>${DADOS[k][1]}</p>
+  <div class="trilho">${Object.keys(NOMES).map((t) => `
+    <div class="coluna"><div class="celular tema ${k}"><div class="tela">${TELAS[k][t]()}</div></div><div class="rotulo">${NOMES[t]}</div></div>`).join('')}
+  </div></section>`).join('');
+</script>
+</body>
+</html>
