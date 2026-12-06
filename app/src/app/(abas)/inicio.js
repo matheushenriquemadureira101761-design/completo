@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import GridAcoes from '../../componentes/GridAcoes';
 import BotaoAjuda from '../../componentes/BotaoAjuda';
+import { useEscala } from '../../servicos/letras';
 import { Icone } from '../../componentes/icones';
 import FundoHero from '../../componentes/FundoHero';
 import { FotoAnuncio } from '../../componentes/marketplace';
@@ -44,6 +45,7 @@ function AvisoAssinatura({ s, aoTocar }) {
 
 export default function Inicio() {
   const insets = useSafeAreaInsets();
+  const escala = useEscala();
   const [usuario, setUsuario] = useState(null);
   const [situacao, setSituacao] = useState(null);
   const [erro, setErro] = useState(null);
@@ -96,7 +98,7 @@ export default function Inicio() {
           <FundoHero />
           <View style={estilos.marcaLinha}>
             <View style={estilos.marcaSinal}><Text style={estilos.marcaLetra}>A</Text></View>
-            <Text style={estilos.marca}>AGROVINC</Text>
+            {escala < 1.25 ? <Text style={estilos.marca} numberOfLines={1}>AGROVINC</Text> : null}
             <BotaoAjuda estilo={{ marginLeft: 'auto', marginRight: 8 }} />
             <Pressable accessibilityRole="button" accessibilityLabel={avisos ? `Avisos, ${avisos} não lidos` : 'Avisos'} onPress={() => router.push('/notificacoes')} style={[estilos.perfil, { marginRight: 8 }]}>
               <Icone nome="sino" cor="#FFFFFF" t={19} />
