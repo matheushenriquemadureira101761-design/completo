@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, ActivityIndicator, Linking, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import Tela from '../componentes/Tela';
+import MapaGuia from '../componentes/MapaGuia';
 import { Botao, Campo, Mensagem, Texto } from '../componentes/ui';
 import { api } from '../servicos/api';
 import { exigirConta } from '../servicos/gate';
@@ -41,6 +42,7 @@ function CartaoEmpresa({ e }) {
       {e.servicos ? <Text style={estilos.texto}>{e.servicos}</Text> : null}
       {e.endereco ? <Text style={estilos.apagado}>{e.endereco}</Text> : null}
       <View style={estilos.selo}><Text style={estilos.seloTexto}>Encontrada na região · dados públicos</Text></View>
+      {e.site ? <Botao tipo="contorno" titulo="Abrir o site da empresa" aoTocar={() => Linking.openURL(e.site)} /> : null}
       {e.telefone ? <Botao tipo="contorno" titulo={`Ligar · ${e.telefoneBR}`} aoTocar={() => Linking.openURL(`tel:${e.telefone}`)} /> : null}
       <View style={estilos.linhaLinks}>
         <Pressable onPress={() => setAberto(aberto === 'minha' ? null : 'minha')} accessibilityRole="button" hitSlop={6}><Text style={estilos.link}>É minha empresa</Text></Pressable>
@@ -85,8 +87,9 @@ export default function Guia() {
       {erro && <Mensagem>{erro}</Mensagem>}
       {carregando && !dados && !erro && <ActivityIndicator color={cor.dourado} />}
       {dados?.itens.length === 0 && !carregando && <Texto centro>{q || tipo ? 'Nada encontrado com esse filtro.' : 'O guia ainda não tem empresas cadastradas.'}</Texto>}
+      {dados?.itens.some((e) => Number.isFinite(e.lat)) && <MapaGuia itens={dados.itens} />}
       {dados?.itens.map((e) => <CartaoEmpresa key={e.id} e={e} />)}
-      {dados?.itens.length > 0 && <Texto suave centro>Empresas encontradas na região pela AGROVINC, a partir de informações públicas. Antes de fechar negócio, confirme os detalhes direto com a empresa.</Texto>}
+      {dados?.itens.length > 0 && <Texto suave centro>Empresas encontradas na região pela AGROVINC, a partir de informações públicas. Dados do OpenStreetMap (© colaboradores) e de pesquisa pública. Antes de fechar negócio, confirme os detalhes direto com a empresa.</Texto>}
     </Tela>
   );
 }

@@ -3,6 +3,7 @@ import { problemasDeAmbiente } from './lib/ambiente.js';
 import { criarApp } from './app.js';
 import { migrar } from './migrar.js';
 import { zerarBancoDeTeste } from './zerar-teste.js';
+import { importarGuiaOsm } from './importar-guia.js';
 import { iniciarRotinas } from './jobs/rotinas.js';
 import { whatsappConfigurado } from './services/mensagens/whatsapp.js';
 
@@ -14,6 +15,7 @@ if (problemas.length) {
 
 await migrar();
 await zerarBancoDeTeste();
+await importarGuiaOsm();
 criarApp().listen(config.porta, () => {
   console.log(`AGROVINC rodando na porta ${config.porta}`);
   if (!whatsappConfigurado()) console.log('WhatsApp em MODO SIMULAÇÃO: as mensagens aparecem aqui no terminal. Preencha WHATSAPP_TOKEN e WHATSAPP_PHONE_NUMBER_ID no .env.');

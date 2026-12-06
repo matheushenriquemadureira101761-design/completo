@@ -33,6 +33,13 @@ function cnpjValido(c) {
   return dig(12) === Number(c[12]) && dig(13) === Number(c[13]);
 }
 
+function siteValido(v) {
+  const s = limpar(v, 200);
+  if (!s) return '';
+  try { const u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`); if (/^https?:$/.test(u.protocol) && u.hostname.includes('.')) return u.toString().slice(0, 200); } catch { /* cai no erro */ }
+  throw new ErroApp(400, 'Endereço do site inválido. Exemplo: www.empresa.com.br', 'site');
+}
+
 function validar(corpo = {}) {
   const nome = limpar(corpo.nome, 120);
   if (nome.length < 2) throw new ErroApp(400, 'Digite o nome da empresa.', 'nome');
@@ -42,13 +49,13 @@ function validar(corpo = {}) {
   if (corpo.comercial !== true) throw new ErroApp(400, 'Confirme que é uma empresa e que o telefone é comercial e público. Pessoa física não entra no guia.', 'comercial');
   const cnpj = soDigitos(corpo.cnpj);
   if (cnpj && !cnpjValido(cnpj)) throw new ErroApp(400, 'CNPJ inválido. Confira os 14 números ou deixe em branco.', 'cnpj');
-  return { nome, tipo: corpo.tipo, servicos: limpar(corpo.servicos, 300), cidade, uf, endereco: limpar(corpo.endereco, 200), telefone: telefoneComercial(corpo.telefone), cnpj, fonte: limpar(corpo.fonte, 200) };
+  return { site: siteValido(corpo.site), nome, tipo: corpo.tipo, servicos: limpar(corpo.servicos, 300), cidade, uf, endereco: limpar(corpo.endereco, 200), telefone: telefoneComercial(corpo.telefone), cnpj, fonte: limpar(corpo.fonte, 200) };
 }
 
 const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 function paraOApp(e) {
-  return { id: Number(e.id), nome: e.nome, tipo: e.tipo, tipoNome: TIPOS[e.tipo], servicos: e.servicos, cidade: e.cidade, uf: e.uf, endereco: e.endereco, telefone: e.telefone, telefoneBR: mostrarTelefone(e.telefone), situacao: 'identificada' };
+  return { id: Number(e.id), nome: e.nome, tipo: e.tipo, tipoNome: TIPOS[e.tipo], servicos: e.servicos, cidade: e.cidade, uf: e.uf, endereco: e.endereco, site: e.site || '', lat: e.lat ?? null, lng: e.lng ?? null, telefone: e.telefone, telefoneBR: mostrarTelefone(e.telefone), situacao: 'identificada' };
 }
 
 /** Lista para o app. Mostra primeiro a cidade da pessoa, depois o resto do estado, depois o resto. Nunca devolve fonte ou dado interno. */
@@ -56,12 +63,12 @@ export async function listar({ cidade, uf, tipo, q }) {
   const params = [];
   const onde = ['visivel'];
   if (tipo) { if (!TIPOS[tipo]) throw new ErroApp(400, 'Tipo de serviço inválido.', 'tipo'); params.push(tipo); onde.push(`tipo = $${params.length}`); }
-  const { rows } = await consulta(`SELECT * FROM guia_empresas WHERE ${onde.join(' AND ')} ORDER BY nome LIMIT 500`, params);
+  const { rows } = await consulta(`SELECT * FROM guia_empresas WHERE ${onde.join(' AND ')} ORDER BY nome LIMIT 1000`, params);
   const busca = semAcento(q ?? '').trim();
   const lista = rows.filter((e) => !busca || semAcento(`${e.nome} ${e.servicos} ${TIPOS[e.tipo]} ${e.cidade}`).includes(busca));
   const peso = (e) => (e.cidade === cidade && e.uf === uf ? 0 : e.uf === uf ? 1 : 2);
   lista.sort((a, b) => peso(a) - peso(b) || a.nome.localeCompare(b.nome, 'pt-BR'));
-  return { tipos: Object.entries(TIPOS).map(([id, nome]) => ({ id, nome })), itens: lista.slice(0, 100).map(paraOApp) };
+  return { tipos: Object.entries(TIPOS).map(([id, nome]) => ({ id, nome })), itens: lista.slice(0, 300).map(paraOApp) };
 }
 
 /** Pedido da própria empresa (ou de quem a representa): é minha, corrigir ou remover. Vai para a fila da equipe; nada é automático. */
@@ -94,16 +101,16 @@ export async function criar(corpo) {
   const dup = (await consulta('SELECT id FROM guia_empresas WHERE lower(nome) = lower($1) AND cidade = $2 AND uf = $3', [d.nome, d.cidade, d.uf])).rows[0];
   if (dup) throw new ErroApp(409, 'Esta empresa já está no guia (mesmo nome e cidade).', 'duplicada');
   const { rows } = await consulta(
-    `INSERT INTO guia_empresas (nome, tipo, servicos, cidade, uf, endereco, telefone, cnpj, fonte) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-    [d.nome, d.tipo, d.servicos, d.cidade, d.uf, d.endereco, d.telefone, d.cnpj, d.fonte]);
+    `INSERT INTO guia_empresas (nome, tipo, servicos, cidade, uf, endereco, telefone, cnpj, fonte, site) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+    [d.nome, d.tipo, d.servicos, d.cidade, d.uf, d.endereco, d.telefone, d.cnpj, d.fonte, d.site]);
   return paraEquipe(rows[0]);
 }
 
 export async function editar(id, corpo) {
   const d = validar(corpo);
   const { rows } = await consulta(
-    `UPDATE guia_empresas SET nome=$2, tipo=$3, servicos=$4, cidade=$5, uf=$6, endereco=$7, telefone=$8, cnpj=$9, fonte=$10, atualizado_em=NOW() WHERE id = $1 RETURNING *`,
-    [id, d.nome, d.tipo, d.servicos, d.cidade, d.uf, d.endereco, d.telefone, d.cnpj, d.fonte]);
+    `UPDATE guia_empresas SET nome=$2, tipo=$3, servicos=$4, cidade=$5, uf=$6, endereco=$7, telefone=$8, cnpj=$9, fonte=$10, site=$11, atualizado_em=NOW() WHERE id = $1 RETURNING *`,
+    [id, d.nome, d.tipo, d.servicos, d.cidade, d.uf, d.endereco, d.telefone, d.cnpj, d.fonte, d.site]);
   if (!rows[0]) throw new ErroApp(404, 'Empresa não encontrada.', 'nao_encontrado');
   return paraEquipe(rows[0]);
 }
