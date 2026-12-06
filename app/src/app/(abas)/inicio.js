@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import GridAcoes from '../../componentes/GridAcoes';
+import BotaoAjuda from '../../componentes/BotaoAjuda';
 import { Icone } from '../../componentes/icones';
 import FundoHero from '../../componentes/FundoHero';
 import { FotoAnuncio } from '../../componentes/marketplace';
@@ -96,7 +97,8 @@ export default function Inicio() {
           <View style={estilos.marcaLinha}>
             <View style={estilos.marcaSinal}><Text style={estilos.marcaLetra}>A</Text></View>
             <Text style={estilos.marca}>AGROVINC</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={avisos ? `Avisos, ${avisos} não lidos` : 'Avisos'} onPress={() => router.push('/notificacoes')} style={[estilos.perfil, { marginLeft: 'auto', marginRight: 8 }]}>
+            <BotaoAjuda estilo={{ marginLeft: 'auto', marginRight: 8 }} />
+            <Pressable accessibilityRole="button" accessibilityLabel={avisos ? `Avisos, ${avisos} não lidos` : 'Avisos'} onPress={() => router.push('/notificacoes')} style={[estilos.perfil, { marginRight: 8 }]}>
               <Icone nome="sino" cor="#FFFFFF" t={19} />
               {avisos > 0 ? <View style={estilos.contador}><Text style={estilos.contadorTexto}>{avisos > 9 ? '9+' : avisos}</Text></View> : <View />}
             </Pressable>

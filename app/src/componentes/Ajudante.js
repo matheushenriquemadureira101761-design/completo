@@ -4,7 +4,7 @@ import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../servicos/api';
 import { obterToken } from '../servicos/sessao';
-import { useAjudante, iniciarAjudante, irParaPasso, fecharAjudante, terminarAjudante, montarPassos, TELAS_DO_AJUDANTE } from '../servicos/ajudante';
+import { useAjudante, irParaPasso, fecharAjudante, terminarAjudante, montarPassos, TELAS_DO_AJUDANTE } from '../servicos/ajudante';
 import { cor, fonte, raio, sombra } from '../tema';
 
 const ABAS = ['/inicio', '/buscar', '/anunciar', '/pedidos', '/conta'];
@@ -41,14 +41,8 @@ export default function Ajudante() {
   if (!logado || !naTela) return null;
   const baixo = ABAS.includes(caminho) ? 84 : 16;
 
-  if (a.estado !== 'andando') {
-    return (
-      <Pressable accessibilityRole="button" accessibilityLabel="Ajuda: me mostre como usar o app" onPress={iniciarAjudante}
-        style={[estilos.interrogacao, { bottom: baixo + insets.bottom }]}>
-        <Text style={estilos.interrogacaoTexto}>?</Text>
-      </Pressable>
-    );
-  }
+  // Fora do passo a passo não fica nenhum botão flutuando (velhinhos tocam sem querer): a ajuda mora no cabeçalho (BotaoAjuda).
+  if (a.estado !== 'andando') return null;
   if (!passo) return null;
 
   function avancar() {

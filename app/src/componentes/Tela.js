@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { cor, fonte } from '../tema';
 import FundoHero from './FundoHero';
+import BotaoAjuda from './BotaoAjuda';
 
 /**
  * Estrutura padrão das telas: faixa verde-floresta no topo (marca, título e subtítulo) e o conteúdo claro por baixo.
@@ -16,8 +17,9 @@ export default function Tela({ children, titulo, subtitulo, compacto = false, ro
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={[compacto ? estilos.topoCompacto : estilos.topo, { paddingTop: insets.top + (compacto ? 14 : 26) }]}>
           <FundoHero />
+          <BotaoAjuda estilo={{ position: 'absolute', right: 14, top: insets.top + 8 }} />
           <View style={compacto ? estilos.logoPequena : estilos.logo} accessibilityLabel="Logo AGROVINC"><Text style={compacto ? estilos.logoLetraPequena : estilos.logoLetra}>A</Text></View>
-          <View style={compacto ? { flex: 1 } : { alignItems: 'center' }}>
+          <View style={compacto ? { flex: 1, marginRight: 36 } : { alignItems: 'center' }}>
             <Text style={[estilos.marca, compacto && { fontSize: 20 }]} numberOfLines={2} accessibilityRole="header">{titulo || 'AGROVINC'}</Text>
             {subtitulo !== null && <Text style={[estilos.slogan, !compacto && { textAlign: 'center' }]} numberOfLines={2}>{subtitulo ?? 'Conectando quem faz o Agro acontecer.'}</Text>}
           </View>
