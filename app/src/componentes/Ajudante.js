@@ -70,13 +70,13 @@ export default function Ajudante() {
 
 const estilos = StyleSheet.create({
   area: { position: 'absolute', left: 12, right: 12, alignItems: 'center', zIndex: 50 },
-  balao: { width: '100%', maxWidth: 520, gap: 10, padding: 16, borderRadius: raio.cartao, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: cor.dourado, ...sombra.forte },
+  balao: { width: '100%', maxWidth: 520, gap: 8, padding: 12, borderRadius: raio.cartao, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: cor.dourado, ...sombra.forte },
   contador: { fontFamily: fonte.forte, fontSize: 12, color: cor.dourado },
-  texto: { fontFamily: fonte.media, fontSize: 17, lineHeight: 24, color: cor.texto },
-  principal: { minHeight: 48, borderRadius: 14, backgroundColor: cor.dourado, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  principalTexto: { fontFamily: fonte.forte, fontSize: 16, color: '#FFFFFF' },
+  texto: { fontFamily: fonte.media, fontSize: 15, lineHeight: 20, color: cor.texto },
+  principal: { minHeight: 42, borderRadius: 14, backgroundColor: cor.dourado, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  principalTexto: { fontFamily: fonte.forte, fontSize: 15, color: '#FFFFFF' },
   linha: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
-  link: { fontFamily: fonte.forte, fontSize: 14, color: cor.textoSuave, textDecorationLine: 'underline' },
+  link: { fontFamily: fonte.forte, fontSize: 13, color: cor.textoSuave, textDecorationLine: 'underline' },
   interrogacao: { position: 'absolute', right: 14, width: 52, height: 52, borderRadius: 26, backgroundColor: cor.dourado, alignItems: 'center', justifyContent: 'center', zIndex: 50, ...sombra.forte },
   interrogacaoTexto: { fontFamily: fonte.titulo, fontSize: 26, color: '#FFFFFF' },
 });
