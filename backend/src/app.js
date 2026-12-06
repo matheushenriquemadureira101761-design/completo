@@ -40,7 +40,7 @@ export function criarApp() {
         ...helmet.contentSecurityPolicy.getDefaultDirectives(),
         'script-src': ["'self'", "'unsafe-inline'", 'https://unpkg.com'],
         'style-src': ["'self'", 'https:', "'unsafe-inline'"],
-        'img-src': ["'self'", 'data:', 'blob:', 'https://*.openstreetmap.org', 'https://unpkg.com'],
+        'img-src': ["'self'", 'data:', 'blob:', 'https://*.openstreetmap.org', 'https://unpkg.com', 'https:'],
       },
     },
   }));

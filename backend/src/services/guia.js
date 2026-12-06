@@ -42,6 +42,13 @@ function siteValido(v) {
   throw new ErroApp(400, 'Endereço do site inválido. Exemplo: www.empresa.com.br', 'site');
 }
 
+function fotoValida(v) {
+  const s = limpar(v, 300);
+  if (!s) return '';
+  try { const u = new URL(s); if (u.protocol === 'https:' && u.hostname.includes('.')) return u.toString().slice(0, 300); } catch { /* cai no erro */ }
+  throw new Error('FOTO');
+}
+
 function validar(corpo = {}) {
   const nome = limpar(corpo.nome, 120);
   if (nome.length < 2) throw new ErroApp(400, 'Digite o nome da empresa.', 'nome');
@@ -51,7 +58,8 @@ function validar(corpo = {}) {
   if (corpo.comercial !== true) throw new ErroApp(400, 'Confirme que é uma empresa e que o telefone é comercial e público. Pessoa física não entra no guia.', 'comercial');
   const cnpj = soDigitos(corpo.cnpj);
   if (cnpj && !cnpjValido(cnpj)) throw new ErroApp(400, 'CNPJ inválido. Confira os 14 números ou deixe em branco.', 'cnpj');
-  return { site: siteValido(corpo.site), nome, tipo: corpo.tipo, servicos: limpar(corpo.servicos, 300), cidade, uf, endereco: limpar(corpo.endereco, 200), telefone: telefoneComercial(corpo.telefone), cnpj, fonte: limpar(corpo.fonte, 200) };
+  let foto; try { foto = fotoValida(corpo.foto); } catch { throw new ErroApp(400, 'Endereço da foto inválido. Use o link da imagem, começando com https://', 'foto'); }
+  return { foto, site: siteValido(corpo.site), nome, tipo: corpo.tipo, servicos: limpar(corpo.servicos, 300), cidade, uf, endereco: limpar(corpo.endereco, 200), telefone: telefoneComercial(corpo.telefone), cnpj, fonte: limpar(corpo.fonte, 200) };
 }
 
 const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -75,7 +83,7 @@ export function combinaBusca(busca, texto) {
 }
 
 function paraOApp(e, mostrarFone = true) {
-  return { id: Number(e.id), nome: e.nome, tipo: e.tipo, tipoNome: TIPOS[e.tipo], servicos: e.servicos, cidade: e.cidade, uf: e.uf, endereco: e.endereco, site: e.site || '', lat: e.lat ?? null, lng: e.lng ?? null, temTelefone: Boolean(e.telefone), telefone: mostrarFone ? e.telefone : '', telefoneBR: mostrarFone ? mostrarTelefone(e.telefone) : '', situacao: 'identificada' };
+  return { id: Number(e.id), nome: e.nome, tipo: e.tipo, tipoNome: TIPOS[e.tipo], servicos: e.servicos, cidade: e.cidade, uf: e.uf, endereco: e.endereco, site: e.site || '', foto: e.foto || '', lat: e.lat ?? null, lng: e.lng ?? null, temTelefone: Boolean(e.telefone), telefone: mostrarFone ? e.telefone : '', telefoneBR: mostrarFone ? mostrarTelefone(e.telefone) : '', situacao: 'identificada' };
 }
 
 /** Lista para o app. Mostra primeiro a cidade da pessoa, depois o resto do estado, depois o resto. Nunca devolve fonte ou dado interno. */
@@ -123,16 +131,16 @@ export async function criar(corpo) {
   const dup = (await consulta('SELECT id FROM guia_empresas WHERE lower(nome) = lower($1) AND cidade = $2 AND uf = $3', [d.nome, d.cidade, d.uf])).rows[0];
   if (dup) throw new ErroApp(409, 'Esta empresa já está no guia (mesmo nome e cidade).', 'duplicada');
   const { rows } = await consulta(
-    `INSERT INTO guia_empresas (nome, tipo, servicos, cidade, uf, endereco, telefone, cnpj, fonte, site) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
-    [d.nome, d.tipo, d.servicos, d.cidade, d.uf, d.endereco, d.telefone, d.cnpj, d.fonte, d.site]);
+    `INSERT INTO guia_empresas (nome, tipo, servicos, cidade, uf, endereco, telefone, cnpj, fonte, site, foto) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+    [d.nome, d.tipo, d.servicos, d.cidade, d.uf, d.endereco, d.telefone, d.cnpj, d.fonte, d.site, d.foto]);
   return paraEquipe(rows[0]);
 }
 
 export async function editar(id, corpo) {
   const d = validar(corpo);
   const { rows } = await consulta(
-    `UPDATE guia_empresas SET nome=$2, tipo=$3, servicos=$4, cidade=$5, uf=$6, endereco=$7, telefone=$8, cnpj=$9, fonte=$10, site=$11, atualizado_em=NOW() WHERE id = $1 RETURNING *`,
-    [id, d.nome, d.tipo, d.servicos, d.cidade, d.uf, d.endereco, d.telefone, d.cnpj, d.fonte, d.site]);
+    `UPDATE guia_empresas SET nome=$2, tipo=$3, servicos=$4, cidade=$5, uf=$6, endereco=$7, telefone=$8, cnpj=$9, fonte=$10, site=$11, foto=$12, atualizado_em=NOW() WHERE id = $1 RETURNING *`,
+    [id, d.nome, d.tipo, d.servicos, d.cidade, d.uf, d.endereco, d.telefone, d.cnpj, d.fonte, d.site, d.foto]);
   if (!rows[0]) throw new ErroApp(404, 'Empresa não encontrada.', 'nao_encontrado');
   return paraEquipe(rows[0]);
 }

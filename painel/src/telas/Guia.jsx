@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, dataHoraBR } from '../api.js';
 import { Cabecalho, Estado } from './comum.jsx';
 
-const VAZIO = { id: null, nome: '', tipo: 'oficina', servicos: '', cidade: '', uf: 'MT', endereco: '', site: '', telefone: '', cnpj: '', fonte: '', comercial: false };
+const VAZIO = { id: null, nome: '', tipo: 'oficina', servicos: '', cidade: '', uf: 'MT', endereco: '', site: '', foto: '', telefone: '', cnpj: '', fonte: '', comercial: false };
 const campo = { minHeight: 36, padding: '4px 8px', width: '100%' };
 
 /** Guia da região: a equipe cadastra à mão empresas reais (só empresa, telefone comercial público). O app só mostra; ninguém é contatado. */
@@ -38,7 +38,7 @@ export default function Guia() {
     if (pergunta && !window.confirm(pergunta)) return;
     try { await api(caminho, { metodo: 'POST', corpo }); carregar(); } catch (e) { setMsg(e.message); }
   }
-  const editar = (e) => setF({ id: e.id, nome: e.nome, tipo: e.tipo, servicos: e.servicos, cidade: e.cidade, uf: e.uf, endereco: e.endereco, site: e.site, telefone: e.telefoneBR, cnpj: e.cnpj, fonte: e.fonte, comercial: true });
+  const editar = (e) => setF({ id: e.id, nome: e.nome, tipo: e.tipo, servicos: e.servicos, cidade: e.cidade, uf: e.uf, endereco: e.endereco, site: e.site, foto: e.foto, telefone: e.telefoneBR, cnpj: e.cnpj, fonte: e.fonte, comercial: true });
   const mudar = (k) => (ev) => setF({ ...f, [k]: ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value });
 
   return (
@@ -63,6 +63,7 @@ export default function Guia() {
           </div>
           <label>Endereço (opcional)<input style={campo} value={f.endereco} onChange={mudar('endereco')} maxLength={200} /></label>
           <label>Site da empresa (opcional)<input style={campo} value={f.site} onChange={mudar('site')} placeholder="www.empresa.com.br" maxLength={200} /></label>
+          <label>Foto da empresa (opcional: link da imagem, começando com https://)<input style={campo} value={f.foto} onChange={mudar('foto')} placeholder="https://…/fachada.jpg" maxLength={300} /></label>
           <label>Telefone comercial público (opcional)<input style={campo} value={f.telefone} onChange={mudar('telefone')} placeholder="(66) 3438-0000" /></label>
           <label>CNPJ (opcional)<input style={campo} value={f.cnpj} onChange={mudar('cnpj')} placeholder="00.000.000/0000-00" /></label>
           <label>De onde veio a informação (só a equipe vê)<input style={campo} value={f.fonte} onChange={mudar('fonte')} maxLength={200} placeholder="Ex.: site da empresa, Google Maps" /></label>

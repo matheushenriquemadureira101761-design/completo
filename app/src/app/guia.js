@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, Text, Pressable, ActivityIndicator, Linking, StyleSheet } from 'react-native';
+import { View, Text, Image, Pressable, ActivityIndicator, Linking, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import Tela from '../componentes/Tela';
 import MapaGuia from '../componentes/MapaGuia';
@@ -26,8 +26,10 @@ function urlDoMapa(e) {
 }
 
 function CartaoEmpresa({ e, telefoneLiberado }) {
+  const [fotoFalhou, setFotoFalhou] = useState(false);
   return (
     <View style={estilos.cartao}>
+      {e.foto && !fotoFalhou ? <Image source={{ uri: e.foto }} style={estilos.foto} resizeMode="cover" accessibilityLabel={`Foto de ${e.nome}`} onError={() => setFotoFalhou(true)} /> : null}
       <View style={estilos.cabeca}>
         <View style={estilos.inicial}><Text style={estilos.inicialTexto}>{String(e.nome).trim().charAt(0).toUpperCase()}</Text></View>
         <View style={{ flex: 1, gap: 3 }}>
@@ -84,6 +86,7 @@ const estilos = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1 },
   cartao: { padding: 16, borderRadius: raio.cartao, backgroundColor: cor.folha, borderWidth: 1, borderColor: cor.borda, gap: 10, ...sombra.suave },
+  foto: { width: '100%', height: 150, borderRadius: 10, backgroundColor: cor.borda },
   cabeca: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   inicial: { width: 46, height: 46, borderRadius: 14, backgroundColor: cor.verde, alignItems: 'center', justifyContent: 'center' },
   inicialTexto: { fontFamily: fonte.titulo, fontSize: 22, color: '#FFFFFF' },
