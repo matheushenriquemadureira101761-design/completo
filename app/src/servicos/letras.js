@@ -3,12 +3,17 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 
-export const OPCOES = [{ valor: 1, nome: 'Normal' }, { valor: 1.2, nome: 'Grande' }, { valor: 1.4, nome: 'Bem grande' }];
+// O padrão já é "Grande": muita gente do campo tem mais idade e as letras pequenas cansam. Quem quiser, volta ao Normal em Minha conta.
+export const OPCOES = [{ valor: 1, nome: 'Normal' }, { valor: 1.25, nome: 'Grande' }, { valor: 1.5, nome: 'Bem grande' }];
+const PADRAO = 1.25;
 const CHAVE = 'agrovinc_letras';
 const web = Platform.OS === 'web';
-let escala = 1;
+let escala = PADRAO;
 const ouvintes = new Set();
-const avisar = () => ouvintes.forEach((f) => f());
+// No navegador as letras são fixas em pixels; o zoom da página faz o mesmo papel do tamanho escolhido.
+const aplicarNoNavegador = () => { if (web && typeof document !== 'undefined') document.documentElement.style.zoom = String(escala); };
+const avisar = () => { aplicarNoNavegador(); ouvintes.forEach((f) => f()); };
+aplicarNoNavegador();
 
 (async () => {
   try {
