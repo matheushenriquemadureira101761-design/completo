@@ -23,7 +23,7 @@ services:
         generateValue: true
       # Zera o banco de teste UMA vez por valor. Para zerar de novo, troque o valor (zerar-2, zerar-3...). Só funciona com MODO_TESTE=true.
       - key: ZERAR_BANCO
-        value: zerar-2
+        value: zerar-3
       - key: ROTAS_URL
         value: https://router.project-osrm.org
 
