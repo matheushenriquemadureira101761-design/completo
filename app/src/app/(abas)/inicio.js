@@ -108,13 +108,13 @@ export default function Inicio() {
             </Pressable>
           </View>
           <Text style={estilos.saudacao}>{nome || visitante ? `${saudacao()},\n${nome || 'visitante'}` : saudacao()}</Text>
-          <Text style={estilos.sublinha}>O que você precisa ou oferece hoje?</Text>
+          <Text style={estilos.sublinha}>{oferece && !precisa ? 'Pronto para ganhar com o seu serviço hoje?' : precisa && !oferece ? 'O que você precisa hoje?' : 'O que você precisa ou oferece hoje?'}</Text>
         </View>
 
-        <Pressable onPress={() => router.push('/(abas)/buscar')} style={estilos.pesquisa} accessibilityRole="button" accessibilityLabel="Pesquisar tudo">
+        {precisa && <Pressable onPress={() => router.push('/(abas)/buscar')} style={estilos.pesquisa} accessibilityRole="button" accessibilityLabel="Pesquisar tudo">
           <Icone nome="buscar" cor={cor.verde} t={20} />
           <Text style={estilos.pesquisaTexto}>Pesquisar fretes, máquinas, serviços…</Text>
-        </Pressable>
+        </Pressable>}
 
         <AvisoAssinatura s={situacao} aoTocar={() => router.push('/planos')} />
         {visitante && (
