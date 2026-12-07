@@ -14,7 +14,7 @@ import { fonte } from '../tema';
 
 import { Platform } from 'react-native';
 // Tempo mínimo da abertura. No web usamos um pouco mais pra sempre ver a identidade antes de carregar.
-const TEMPO_MINIMO = Platform.OS === 'web' ? 2600 : 1800;
+const TEMPO_MINIMO = 1500; // 1,5 s: dá para ver a logo (também para quem usa "reduzir movimento" no celular, que só tira a animação da barra)
 const PROPORCAO_LOGO = 658 / 906;     // altura / largura da imagem logo-abertura.png
 
 /**
@@ -66,7 +66,7 @@ export default function Abertura() {
   // Já sabe para onde ir: espera o tempo mínimo, completa a barra e segue.
   useEffect(() => {
     if (!destino) return undefined;
-    const falta = semAnimacao.current ? 0 : Math.max(0, TEMPO_MINIMO - (Date.now() - inicio.current));
+    const falta = Math.max(0, TEMPO_MINIMO - (Date.now() - inicio.current));
     const t = setTimeout(() => {
       Animated.timing(progresso, { toValue: 1, duration: semAnimacao.current ? 0 : 250, easing: Easing.out(Easing.quad), useNativeDriver: false })
         .start(() => router.replace(destino));
