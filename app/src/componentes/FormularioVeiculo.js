@@ -19,7 +19,7 @@ const SEGMENTOS = { cargas_gerais: 'Cargas Gerais', agronegocio: 'Agronegócio' 
 const GRUPOS = [
   { id: 'moto', nome: 'Moto', tipos: ['moto'] },
   { id: 'carro', nome: 'Carro', tipos: ['carretinha'] },
-  { id: 'utilitario', nome: 'Utilitário, picape ou van', tipos: ['utilitario'] },
+  { id: 'utilitario', nome: 'Picape, van ou Fiorino', tipos: ['utilitario'] },
   { id: 'caminhao', nome: 'Caminhão', tipos: ['bau', 'carroceria', 'cacamba', 'graneleiro', 'boiadeiro', 'tanque'] },
   { id: 'carreta', nome: 'Carreta, bitrem e outros', tipos: ['sider', 'prancha', 'bitrem', 'rodotrem'] },
 ];
