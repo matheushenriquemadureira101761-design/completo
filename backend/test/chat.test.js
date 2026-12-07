@@ -149,3 +149,24 @@ test('trava contra enxurrada de mensagens', async () => {
   assert.ok(barrado, 'deveria barrar antes de 25 mensagens por minuto');
   assert.equal(barrado.dados.codigo, 'muitas_mensagens');
 });
+
+test('telefone em pedaços é barrado, e quem insiste muitas vezes fica com o chat pausado por algumas horas', async () => {
+  const f = await app.entrar('(66) 99999-5011', 'fornecedor', 'Fabio Frete', { perfilReal: 'oferece' });
+  const g = await app.entrar('(66) 99999-5012', 'contratante', 'Gabi Gratuita', { perfilReal: 'precisa' });
+  const an = await app.api('POST', '/anuncios', { ...ANUNCIO, categoria: 'fretes', titulo: 'Frete geral', precoCentavos: 900, unidade: 'km', segmento: 'cargas_gerais' }, f.token);
+  assert.equal(an.status, 201, JSON.stringify(an.dados));
+  const conv = (await app.api('POST', '/conversas', { anuncioId: an.dados.id }, g.token)).dados.id;
+  assert.equal((await enviar(g.token, conv, '66')).status, 201);
+  assert.equal((await enviar(g.token, conv, '99999')).status, 201);
+  const completa = await enviar(g.token, conv, '1234');
+  assert.equal(completa.status, 422, 'a mensagem que completa o telefone é barrada');
+  // várias tentativas seguidas, cada vez de um jeito
+  for (const t of ['R$ 66,99 R$ 99,91 R$ 234', 'sessenta e seis 99999 1234', 'meu zap é esse mesmo']) assert.equal((await enviar(g.token, conv, t)).status, 422, t);
+  const quinta = await enviar(g.token, conv, 'seis seis nove nove nove nove nove um dois tres quatro');
+  assert.equal(quinta.status, 422);
+  const pausada = await enviar(g.token, conv, 'oi, tudo bem?');
+  assert.equal(pausada.status, 429, 'depois de 5 tentativas o chat pausa');
+  assert.equal(pausada.dados.codigo, 'chat_pausado');
+  // a outra pessoa continua podendo escrever
+  assert.equal((await enviar(f.token, conv, 'Olá! Posso ajudar com o frete.')).status, 201);
+});

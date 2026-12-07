@@ -2,7 +2,7 @@
 import { consulta, transacao } from '../db.js';
 import { ErroApp } from '../lib/erros.js';
 import { temPalavraProibida } from '../lib/filtro.js';
-import { analisarContato, TEXTO_DO_BLOQUEIO, TEXTO_CONTATO_NO_TEXTO } from '../lib/contato.js';
+import { analisarContato, analisarSequencia, TEXTO_DO_BLOQUEIO, TEXTO_CONTATO_NO_TEXTO } from '../lib/contato.js';
 import { podeVerWhatsApp } from '../lib/planos.js';
 import { regras } from './regras.js';
 import { lerImagem } from '../lib/imagem.js';
@@ -25,6 +25,9 @@ export async function exigirSemContatoPrivado(usuario, outroId, texto) {
   throw new ErroApp(400, TEXTO_CONTATO_NO_TEXTO, 'contato_no_texto', { motivo: r.motivo });
 }
 
+// Quem insiste em passar contato: depois de TENTATIVAS_PARA_PAUSAR tentativas barradas em ATE_HORAS horas, o chat fica pausado só para ela até as tentativas antigas saírem da conta.
+const TENTATIVAS_PARA_PAUSAR = 5;
+const PAUSA_HORAS = 6;
 const MAX_POR_MINUTO = 20; // trava simples contra spam de mensagens
 
 /** Participante da conversa ou erro 404 (quem não participa não descobre nem que ela existe). */
@@ -211,7 +214,16 @@ export async function enviarMensagem(usuario, conversaId, { corpo, chaveEnvio })
   const outro = (await consulta('SELECT * FROM usuarios WHERE id = $1', [outroId])).rows[0];
   const livre = await contatoLivre(usuario, outro);
   if (!livre) {
-    const r = analisarContato(texto);
+    const tentativas = Number((await consulta(`SELECT COUNT(*) AS n FROM chat_bloqueadas WHERE autor_id = $1 AND criado_em > NOW() - INTERVAL '${PAUSA_HORAS} hours'`, [usuario.id])).rows[0].n);
+    if (tentativas >= TENTATIVAS_PARA_PAUSAR) {
+      throw new ErroApp(429, 'Você tentou enviar contato várias vezes, então o chat ficou pausado para você por algumas horas. O WhatsApp é liberado no Plano Básico. Se foi um engano, a nossa equipe pode ajudar.', 'chat_pausado');
+    }
+    let r = analisarContato(texto);
+    if (!r.bloqueado) {
+      // telefone mandado em pedaços ("66", depois "99999", depois "1234"): olha as últimas mensagens da mesma pessoa
+      const antes = (await consulta(`SELECT corpo FROM chat_mensagens WHERE conversa_id = $1 AND autor_id = $2 AND tipo = 'texto' AND criado_em > NOW() - INTERVAL '30 minutes' ORDER BY id DESC LIMIT 10`, [conversaId, usuario.id])).rows.map((m) => m.corpo).reverse();
+      r = analisarSequencia(antes, texto);
+    }
     if (r.bloqueado) {
       await consulta('INSERT INTO chat_bloqueadas (conversa_id, autor_id, corpo, motivo) VALUES ($1, $2, $3, $4)', [conversaId, usuario.id, texto, r.motivo]);
       throw new ErroApp(422, TEXTO_DO_BLOQUEIO[r.motivo], 'mensagem_bloqueada', { motivo: r.motivo });

@@ -47,3 +47,27 @@ test('número com cara de telefone mas sem DDD válido não é barrado', () => {
   libera('Código do pedido 2000123456');
   libera('0000000000');
 });
+
+test('barra disfarces: emoji, dinheiro picado, letras trocadas e números por extenso misturados', () => {
+  for (const t of [
+    '6️⃣6️⃣9️⃣9️⃣9️⃣9️⃣9️⃣1️⃣2️⃣3️⃣4️⃣',
+    'R$ 66,99 R$ 99,91 R$ 234',
+    'sessenta e seis 99999 1234',
+    '66 noventa e nove noventa e nove 91234',
+    'seis seis n0ve n0ve n0ve n0ve n0ve um d01s tr3s qu4tro',
+  ]) assert.equal(analisarContato(t).bloqueado, true, t);
+});
+
+test('não barra três preços seguidos nem quantidades de mudança', () => {
+  for (const t of ['R$ 1.800 R$ 200 R$ 150', 'São 20 móveis, 2 camas, 1 geladeira e 3 mesas 15 cadeiras', 'Dia 15 às 8h, 120 km, R$ 2.500']) assert.equal(analisarContato(t).bloqueado, false, t);
+});
+
+test('telefone mandado em pedaços, em várias mensagens, é barrado na que completa', async () => {
+  const { analisarSequencia } = await import('../src/lib/contato.js');
+  assert.equal(analisarSequencia([], '66').bloqueado, false);
+  assert.equal(analisarSequencia(['66'], '99999').bloqueado, false);
+  assert.equal(analisarSequencia(['66', '99999'], '1234').bloqueado, true);
+  assert.equal(analisarSequencia(['66', 'ok', '99999'], 'um dois três quatro').bloqueado, true);
+  assert.equal(analisarSequencia(['15', '800'], '20').bloqueado, false, 'preços soltos não formam telefone');
+  assert.equal(analisarSequencia(['66', '99999'], 'combinado, são 20 móveis').bloqueado, false, 'mensagem com conversa não entra na conta');
+});

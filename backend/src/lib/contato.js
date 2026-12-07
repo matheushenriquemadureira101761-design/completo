@@ -7,20 +7,47 @@ import { DDDS_VALIDOS } from './dadosBrasil.js';
 import { ErroApp } from './erros.js';
 
 const DIGITO_POR_EXTENSO = { zero: '0', um: '1', uma: '1', dois: '2', duas: '2', tres: '3', quatro: '4', cinco: '5', seis: '6', sete: '7', oito: '8', nove: '9' };
-const SEPARADOR = /^[\s().\-_/,]*$/;
+const DEZ_A_DEZENOVE = { dez: '10', onze: '11', doze: '12', treze: '13', catorze: '14', quatorze: '14', quinze: '15', dezesseis: '16', dezessete: '17', dezoito: '18', dezenove: '19' };
+const DEZENAS = { vinte: '2', trinta: '3', quarenta: '4', cinquenta: '5', sessenta: '6', setenta: '7', oitenta: '8', noventa: '9' };
+const SEPARADOR = /^[\s().\-_/,*+·•|:;~]*$/;
+const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's' };
 
-/** Junta dígitos e números escritos por extenso que aparecem em sequência ("9 9 9 nove nove 1 2"). */
+/**
+ * Deixa o texto como um humano o lê: números em emoji ("6️⃣"), de largura cheia ("６６") e letras trocadas por número ("n0ve", "d01s")
+ * viram o que parecem; "R$" some (dinheiro picado não esconde telefone); acentos saem.
+ */
+export function textoComoSeLe(texto) {
+  let t = String(texto ?? '').normalize('NFKC');
+  t = t.replace(/([0-9])\uFE0F?\u20E3/g, '$1');            // 6️⃣ -> 6
+  t = t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  t = t.replace(/r\s*\$/g, ' ');                              // "R$ 66,99 R$ 99,91" -> só os números
+  // palavras com número no meio (n0ve, d01s, qu4tr0): troca os números por letras e vê se virou número por extenso
+  t = t.replace(/[a-z0-9@$]*[a-z][a-z0-9@$]*|[a-z0-9@$]*[a-z0-9][a-z0-9@$]*/g, (w) => {
+    if (!/[a-z]/.test(w) || !/[0-9@$]/.test(w)) return w;
+    const letras = w.replace(/[0-9@$]/g, (c) => LEET[c] ?? c);
+    return DIGITO_POR_EXTENSO[letras] !== undefined || DEZ_A_DEZENOVE[letras] || DEZENAS[letras] ? letras : w;
+  });
+  return t;
+}
+
+/** Junta dígitos e números escritos por extenso que aparecem em sequência ("9 9 9 nove nove 1 2", "noventa e nove"). */
 function sequenciasDeDigitos(texto) {
-  const pedacos = texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-    .match(/\d+|[a-z]+|[^\da-z]+/g) ?? [];
+  const pedacos = textoComoSeLe(texto).match(/\d+|[a-z]+|[^\da-z]+/g) ?? [];
   const sequencias = [];
   let atual = { digitos: '', bruto: '' };
   const fechar = () => { if (atual.digitos) sequencias.push(atual); atual = { digitos: '', bruto: '' }; };
-  for (const p of pedacos) {
+  for (let i = 0; i < pedacos.length; i++) {
+    const p = pedacos[i];
     if (/^\d+$/.test(p)) { atual.digitos += p; atual.bruto += p; }
     else if (DIGITO_POR_EXTENSO[p] !== undefined) { atual.digitos += DIGITO_POR_EXTENSO[p]; atual.bruto += p; }
+    else if (DEZ_A_DEZENOVE[p]) { atual.digitos += DEZ_A_DEZENOVE[p]; atual.bruto += p; }
+    else if (DEZENAS[p]) {
+      // "noventa e nove" = 99; "noventa" sozinho = 90
+      const unidade = pedacos[i + 1] && /^\s+$/.test(pedacos[i + 1]) && pedacos[i + 2] === 'e' && /^\s+$/.test(pedacos[i + 3] ?? '') ? DIGITO_POR_EXTENSO[pedacos[i + 4]] : undefined;
+      if (unidade !== undefined && unidade !== '0') { atual.digitos += DEZENAS[p] + unidade; atual.bruto += p; i += 4; } else { atual.digitos += `${DEZENAS[p]}0`; atual.bruto += p; }
+    }
     else if (SEPARADOR.test(p) && atual.digitos) atual.bruto += p;
-    else fechar(); // qualquer palavra no meio encerra a sequência
+    else fechar(); // qualquer outra palavra no meio encerra a sequência
   }
   fechar();
   return sequencias;
@@ -29,15 +56,42 @@ function sequenciasDeDigitos(texto) {
 /** O número parece dinheiro ou quantidade com separador de milhar ("1.500.000.000", "15.000,00")? */
 const pareceQuantidade = (bruto) => /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(bruto.trim()) || /^\d+,\d{1,2}$/.test(bruto.trim());
 
-/** DDD válido + 8 dígitos (fixo) ou 9 + 8 dígitos (celular), com ou sem +55. */
+/** DDD válido + 8 dígitos (fixo, começa com 2 a 5) ou 9 + 8 dígitos (celular), com ou sem +55. */
 function pareceTelefone(digitos) {
   let d = digitos;
   if (d.length >= 12 && d.startsWith('55')) d = d.slice(2);
   if (d.length !== 10 && d.length !== 11) return false;
   if (!DDDS_VALIDOS.includes(Number(d.slice(0, 2)))) return false;
   if (d.length === 11 && d[2] !== '9') return false;
+  if (d.length === 10 && !'2345'.includes(d[2])) return false; // telefone fixo começa com 2, 3, 4 ou 5
   if (/^(\d)\1+$/.test(d.slice(2))) return false; // 0000000000: não é telefone
   return true;
+}
+
+/** Algum trecho que TERMINA nos últimos dígitos forma um telefone? (usado para números mandados em pedaços) */
+function terminaEmTelefone(digitos) {
+  for (const n of [13, 12, 11, 10]) if (digitos.length >= n && pareceTelefone(digitos.slice(-n))) return true;
+  return false;
+}
+
+/** A mensagem é quase só número? ("66", "99999 1234", "noventa e nove") */
+function ehSoNumero(texto) {
+  const letras = textoComoSeLe(texto).replace(/\d+/g, ' ').match(/[a-z]+/g) ?? [];
+  const sobra = letras.filter((w) => !(DIGITO_POR_EXTENSO[w] !== undefined || DEZ_A_DEZENOVE[w] || DEZENAS[w] || w === 'e'));
+  return sobra.length === 0;
+}
+
+/**
+ * Telefone mandado em pedaços: olha as últimas mensagens da MESMA pessoa (só as que são quase só número) junto com a de agora.
+ * "66" + "99999" + "1234" em três mensagens forma um telefone; "15", "800" e "20" não.
+ */
+export function analisarSequencia(anteriores, atual) {
+  if (!ehSoNumero(atual)) return { bloqueado: false, motivo: null };
+  const grupos = [...anteriores, atual].filter((t) => ehSoNumero(t)).slice(-8);
+  const digitos = grupos.map((t) => sequenciasDeDigitos(t).map((s) => s.digitos).join('')).join('');
+  const dosAtual = sequenciasDeDigitos(atual).map((s) => s.digitos).join('');
+  if (dosAtual && digitos.length > dosAtual.length && terminaEmTelefone(digitos)) return { bloqueado: true, motivo: 'telefone' };
+  return { bloqueado: false, motivo: null };
 }
 
 const EMAIL = /[a-z0-9._%+-]+\s*(?:@|\barroba\b)\s*[a-z0-9-]+\s*(?:\.|\bponto\b)\s*(?:com|net|org|br|gmail|hotmail|outlook)/;
