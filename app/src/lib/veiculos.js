@@ -32,7 +32,7 @@ export const TIPOS_VEICULO = {
     campos: ['capacidade', 'comprimento', 'largura'], capacidadeKg: [100, 1500],
   },
   utilitario: {
-    nome: 'Picape, van ou Fiorino', segmentos: ['cargas_gerais'], cargas: ['moveis', 'eletrodomesticos', 'mudancas', 'material_construcao', 'encomendas'],
+    nome: 'Picape', segmentos: ['cargas_gerais'], cargas: ['moveis', 'eletrodomesticos', 'mudancas', 'material_construcao', 'encomendas'],
     campos: ['capacidade', 'comprimento'], capacidadeKg: [100, 1500],
   },
   bau: {
