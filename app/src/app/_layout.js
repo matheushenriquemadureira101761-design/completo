@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { Platform } from 'react-native';
+import { Stack, router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts, Fraunces_600SemiBold, Fraunces_700Bold } from '@expo-google-fonts/fraunces';
@@ -18,6 +19,14 @@ SplashScreen.setOptions({ duration: 350, fade: true });
 export default function Layout() {
   const [fontesProntas, erroFontes] = useFonts({ Fraunces_600SemiBold, Fraunces_700Bold, Inter_400Regular, Inter_500Medium, Inter_700Bold, Archivo_600SemiBold, Archivo_700Bold, WorkSans_400Regular, WorkSans_500Medium, WorkSans_600SemiBold, WorkSans_700Bold });
   const pronto = fontesProntas || Boolean(erroFontes);
+
+  // Na internet: se o link abrir direto numa tela de dentro (o celular guarda a última página), mostra a abertura com a logo e o carregamento primeiro.
+  useEffect(() => {
+    if (!pronto || Platform.OS !== 'web') return;
+    try {
+      if (!globalThis.sessionStorage?.getItem('agrovinc_abertura') && !['', '/', '/app', '/app/'].includes(globalThis.location?.pathname ?? '/')) { const t = setTimeout(() => router.replace('/'), 60); return () => clearTimeout(t); }
+    } catch { /* sem armazenamento: segue */ }
+  }, [pronto]);
 
   // Segurança: se o app abrir direto em outra tela (link), a abertura nativa some mesmo assim.
   useEffect(() => {

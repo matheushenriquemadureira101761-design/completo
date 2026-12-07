@@ -54,6 +54,8 @@ export default function Abertura() {
     }
   }, [progresso]);
 
+  useEffect(() => { try { globalThis.sessionStorage?.setItem('agrovinc_abertura', '1'); } catch { /* ok */ } }, []);
+
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled()
       .then((v) => { semAnimacao.current = v; })
