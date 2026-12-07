@@ -204,7 +204,7 @@ export default function Chat() {
               style={({ pressed }) => [estilos.btnEnviar, (!texto.trim() || enviando) && { opacity: 0.4 }, pressed && { opacity: 0.85 }]}>
               {enviando ? <ActivityIndicator color="#FFFFFF" /> : <IconeEnviar />}
             </Pressable>
-            {!texto.trim() && <Pressable onPress={comecarGravacao} disabled={enviando} accessibilityRole="button" accessibilityLabel="Gravar mensagem de voz" style={estilos.btnRedondo}><Text style={{ fontSize: 20 }}>🎤</Text></Pressable>}
+            {!texto.trim() && <Pressable onPress={comecarGravacao} disabled={enviando} accessibilityRole="button" accessibilityLabel="Gravar mensagem de voz" style={estilos.btnVoz}><Text style={{ fontSize: 30 }}>🎤</Text></Pressable>}
             </>)}
           </View>
         )}
@@ -222,6 +222,7 @@ export default function Chat() {
 }
 
 const estilos = StyleSheet.create({
+  btnVoz: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: cor.dourado },
   menu: { position: 'absolute', right: 12, zIndex: 20, elevation: 8, backgroundColor: cor.folha, borderRadius: raio.cartao, borderWidth: 1, borderColor: cor.borda, minWidth: 220, overflow: 'hidden' },
   menuItem: { minHeight: 48, paddingHorizontal: 16, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: cor.borda },
   menuTexto: { fontFamily: fonte.media, fontSize: 15, color: cor.texto },
