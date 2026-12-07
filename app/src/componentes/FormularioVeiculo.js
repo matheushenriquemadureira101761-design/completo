@@ -112,7 +112,7 @@ export default function FormularioVeiculo({ veiculoId = null }) {
         const enviada = await api(`/veiculos/${salvo.id}/fotos`, { metodo: 'POST', corpo: { base64: f.base64 } });
         setFotos((l) => l.map((x) => (x === f ? { ...x, id: enviada.id } : x))); // já subiu: não sobe de novo se precisar tentar outra vez
       }
-      router.replace('/meus-veiculos');
+      router.replace(!jaExiste && salvo.anuncioId ? { pathname: '/meus-veiculos', params: { anuncio: '1' } } : '/meus-veiculos');
     } catch (e) {
       if (!(await tratarErroDeAcesso(e))) setErro(e.message);
     } finally { setEnviando(false); }

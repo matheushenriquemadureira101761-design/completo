@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import ExigePerfil, { usePerfil } from '../componentes/ExigePerfil';
 import { View, Text, Image, Alert, ActivityIndicator, StyleSheet } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Tela from '../componentes/Tela';
 import { Botao, Mensagem, Texto } from '../componentes/ui';
 import { api } from '../servicos/api';
@@ -20,6 +20,7 @@ export default function MeusVeiculos() {
   const perfil = usePerfil();
   const [lista, setLista] = useState(null);
   const [erro, setErro] = useState(null);
+  const { anuncio } = useLocalSearchParams();
   const carregar = useCallback(async () => {
     try { setLista((await api('/veiculos')).itens); } catch (e) { if (!(await tratarErroDeAcesso(e))) setErro(e.message); }
   }, []);
@@ -36,6 +37,7 @@ export default function MeusVeiculos() {
     <Tela compacto titulo="Meus veículos" subtitulo="Cadastre uma vez, use em todos os anúncios">
       <ExigePerfil lado="oferece" perfil={perfil} sair>
       <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
+      {anuncio === '1' && <Mensagem tipo="ok">Veículo cadastrado! Seu anúncio já está no ar para quem precisa de frete.</Mensagem>}
       {erro && <Mensagem>{erro}</Mensagem>}
       {lista === null && !erro && <ActivityIndicator color={cor.dourado} />}
       {lista?.length === 0 && <Texto centro>Você ainda não cadastrou nenhum veículo.</Texto>}

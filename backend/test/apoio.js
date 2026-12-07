@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 export function prepararAmbiente(extra = {}) {
   Object.assign(process.env, {
     MODO_TESTE: 'true', CODIGO_ESPERA_SEG: '0', CODIGO_MAX_HORA_NUMERO: '50', AUTH_LIMITE_MINUTO_IP: '1000', CODIGO_MAX_HORA_IP: '1000',
-    WHATSAPP_TOKEN: '', WHATSAPP_APP_SECRET: 'segredo-teste', ADMIN_TOKEN: 'chave-da-equipe-com-mais-de-20-caracteres',
+    ANUNCIO_AUTOMATICO_VEICULO: 'nao', WHATSAPP_TOKEN: '', WHATSAPP_APP_SECRET: 'segredo-teste', ADMIN_TOKEN: 'chave-da-equipe-com-mais-de-20-caracteres',
   }, extra);
 }
 

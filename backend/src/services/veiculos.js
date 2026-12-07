@@ -68,7 +68,29 @@ export async function criarVeiculo(usuario, entrada) {
     `INSERT INTO veiculos (dono_id, tipo, marca_modelo, capacidade_kg, comprimento_m, largura_m, altura_m, cargas, segmentos, cidade, uf, lat, lng, raio_km)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
     [usuario.id, d.tipo, d.marcaModelo, d.capacidadeKg, d.comprimentoM, d.larguraM, d.alturaM, d.cargas, d.segmentos, local.cidade, local.uf, local.lat, local.lng, local.raio_km]);
-  return paraTela(rows[0]);
+  const tela = paraTela(rows[0]);
+  tela.anuncioId = await anuncioDoVeiculo(usuario, rows[0], d, local);
+  return tela;
+}
+
+/**
+ * Veículo novo já vira um anúncio de frete (o "cartãozinho" da pessoa): título, o que carrega e a região vêm do veículo.
+ * Se não puder (limite do plano Gratuito, texto recusado), o veículo fica cadastrado do mesmo jeito e a pessoa anuncia depois.
+ */
+async function anuncioDoVeiculo(usuario, v, d, local) {
+  if (process.env.ANUNCIO_AUTOMATICO_VEICULO === 'nao') return null; // só os testes antigos desligam
+  try {
+    const { criarAnuncio } = await import('./anuncios.js');
+    const tipoNome = TIPOS_VEICULO[v.tipo]?.nome ?? v.tipo;
+    const carga = (d.cargas ?? []).map((c) => CARGAS[c]?.nome).filter(Boolean);
+    const partes = [`${tipoNome}${v.capacidade_kg ? ` com capacidade de ${Number(v.capacidade_kg).toLocaleString('pt-BR')} kg` : ''}.`, carga.length ? `Transporta: ${carga.join(', ').toLowerCase()}.` : ''];
+    const titulo = `${tipoNome} ${v.marca_modelo}`.slice(0, 80);
+    const r = await criarAnuncio(usuario, {
+      categoria: 'fretes', veiculoId: v.id, titulo, descricao: partes.filter(Boolean).join(' '), caracteristicas: [tipoNome.slice(0, 40)],
+      cidade: local.cidade, uf: local.uf, raioKm: local.raio_km,
+    });
+    return r.id;
+  } catch { return null; }
 }
 
 async function doDono(usuario, id) {

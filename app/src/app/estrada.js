@@ -13,7 +13,6 @@ import { dataCurta } from '../lib/util';
 import { cor, fonte, raio } from '../tema';
 
 const DESVIOS = [25, 50, 100, 200];
-const LEVA = [['cargas_gerais', 'Cargas Gerais'], ['agronegocio', 'Agronegócio'], ['ambos', 'Os dois']];
 
 function Opcao({ ativo, titulo, aoTocar }) {
   return (
@@ -28,8 +27,7 @@ export default function Estrada() {
   const perfil = usePerfil();
   const [veiculos, setVeiculos] = useState(null);
   const [rotas, setRotas] = useState(null);
-  const [veiculoId, setVeiculoId] = useState(null); // opcional
-  const [leva, setLeva] = useState(null);
+  const [veiculoId, setVeiculoId] = useState(null);
   const [origem, setOrigem] = useState(null);
   const [destino, setDestino] = useState(null);
   const [buscaOrigem, setBuscaOrigem] = useState('');
@@ -44,6 +42,7 @@ export default function Estrada() {
       const [v, r] = await Promise.all([api('/veiculos'), api('/estrada/minhas')]);
       const ativos = (v.itens ?? []).filter((x) => x.status === 'ativo');
       setVeiculos(ativos); setRotas(r.itens ?? []);
+      setVeiculoId((atual) => atual ?? ativos[0]?.id ?? null);
     } catch (e) { if (!(await tratarErroDeAcesso(e))) setErro(e.message); }
   }, []);
   useFocusEffect(useCallback(() => { carregar(); }, [carregar]));
@@ -63,13 +62,13 @@ export default function Estrada() {
   }
   async function apagarAlerta(id) { try { await api(`/estrada/alertas/${id}`, { metodo: 'DELETE' }); setAlertas((l) => l.filter((a) => a.id !== id)); } catch (e) { setErro(e.message); } }
 
-  const pronto = leva && origem && destino && saida;
+  const pronto = veiculoId && origem && destino && saida;
   async function publicar() {
     if (!(await exigirConta('publicar uma rota'))) return;
     setErro(null); setEnviando(true);
     try {
-      await api('/estrada', { metodo: 'POST', corpo: { ...(veiculoId ? { veiculoId } : {}), segmentos: leva, origemCidade: origem.nome, origemUf: origem.uf, destinoCidade: destino.nome, destinoUf: destino.uf, saida, desvioKm: desvio } });
-      setOrigem(null); setDestino(null); setBuscaOrigem(''); setBuscaDestino(''); setSaida(null); setLeva(null); setVeiculoId(null);
+      await api('/estrada', { metodo: 'POST', corpo: { veiculoId, origemCidade: origem.nome, origemUf: origem.uf, destinoCidade: destino.nome, destinoUf: destino.uf, saida, desvioKm: desvio } });
+      setOrigem(null); setDestino(null); setBuscaOrigem(''); setBuscaDestino(''); setSaida(null);
       await carregar();
     } catch (e) { if (!(await tratarErroDeAcesso(e))) setErro(e.message); } finally { setEnviando(false); }
   }
@@ -83,22 +82,20 @@ export default function Estrada() {
       <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
       <ExigePerfil lado="oferece" perfil={perfil}>
       {veiculos === null && !erro && <ActivityIndicator color={cor.dourado} />}
-      {veiculos === null && erro ? null : (<>
+      {veiculos?.length === 0 && (
+        <View style={estilos.cartao}>
+          <Text style={estilos.nome}>Cadastre o seu veículo primeiro</Text>
+          <Texto suave>É com o veículo cadastrado que você publica a rota. Ele também já vira um anúncio seu.</Texto>
+          <Botao titulo="Cadastrar veículo" aoTocar={() => router.push('/veiculo/novo')} />
+        </View>
+      )}
+      {veiculos?.length > 0 && (<>
+        <View style={{ gap: 8 }}>
+          <Rotulo>Com qual veículo?</Rotulo>
+          <View style={estilos.linha}>{veiculos.map((v) => <Opcao key={v.id} ativo={veiculoId === v.id} titulo={v.marcaModelo} aoTocar={() => setVeiculoId(v.id)} />)}</View>
+        </View>
         <CampoCidade rotulo="De onde sai?" cidade={origem} aoDefinir={setOrigem} texto={buscaOrigem} aoDigitar={setBuscaOrigem} />
         <CampoCidade rotulo="Para onde vai?" cidade={destino} aoDefinir={setDestino} texto={buscaDestino} aoDigitar={setBuscaDestino} />
-        <View style={{ gap: 8 }}>
-          <Rotulo>O que você leva?</Rotulo>
-          <View style={estilos.linha}>{LEVA.map(([v, n]) => <Opcao key={v} ativo={leva === v} titulo={n} aoTocar={() => setLeva(v)} />)}</View>
-        </View>
-        {veiculos?.length > 0 && (
-          <View style={{ gap: 8 }}>
-            <Rotulo>Com qual veículo? (se quiser)</Rotulo>
-            <View style={estilos.linha}>
-              <Opcao ativo={!veiculoId} titulo="Sem veículo" aoTocar={() => setVeiculoId(null)} />
-              {veiculos.map((v) => <Opcao key={v.id} ativo={veiculoId === v.id} titulo={v.marcaModelo} aoTocar={() => setVeiculoId(v.id)} />)}
-            </View>
-          </View>
-        )}
         <CampoData rotulo="Quando sai?" valor={saida} aoMudar={setSaida} max={somarDiasTexto(hojeLocal(), 30)} vazio="Escolha o dia da saída"
           ajuda="Você pode publicar com até 30 dias de antecedência." />
         <View style={{ gap: 8 }}>

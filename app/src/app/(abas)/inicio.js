@@ -52,6 +52,7 @@ export default function Inicio() {
   const [atualizando, setAtualizando] = useState(false);
   const [avisos, setAvisos] = useState(0);
   const [rotaDestaque, setRotaDestaque] = useState(null);
+  const [semVeiculo, setSemVeiculo] = useState(false);
   const [visitante, setVisitante] = useState(false);
 
   const carregar = useCallback(async () => {
@@ -62,6 +63,7 @@ export default function Inicio() {
     try {
       const r = await api('/me');
       setUsuario(r?.usuario || null);
+      api('/veiculos').then((x) => setSemVeiculo((x?.itens ?? []).length === 0)).catch(() => setSemVeiculo(false));
       api('/estrada').then((x) => setRotaDestaque(x?.itens?.[0] ?? null)).catch(() => {});
       api('/notificacoes/nao-lidas').then((x) => setAvisos(x?.naoLidas ?? 0)).catch(() => {});
       setSituacao(r?.situacao || null);
@@ -124,6 +126,17 @@ export default function Inicio() {
               <Text style={estilos.conviteSub}>Para conversar, pedir orçamento e anunciar. Leva 1 minuto, pelo WhatsApp.</Text>
             </View>
             <Text style={estilos.conviteSeta}>›</Text>
+          </Pressable>
+        )}
+
+        {/* Primeiro passo de quem oferece: cadastrar o veículo (vira anúncio sozinho e libera a rota). */}
+        {oferece && semVeiculo && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Primeiro passo: cadastre o seu veículo" onPress={() => router.push('/veiculo/novo')} style={({ pressed }) => [estilos.guiaGrande, { marginTop: 18 }, pressed && { opacity: 0.92 }]}>
+            <View style={estilos.guiaIcone}><Icone nome="fretes" cor={cor.dourado} t={30} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={estilos.guiaTitulo}>Primeiro passo: cadastre seu veículo</Text>
+              <Text style={estilos.guiaSub}>Ele já vira um anúncio seu e libera a sua rota na estrada.</Text>
+            </View>
           </Pressable>
         )}
 

@@ -115,3 +115,17 @@ test('rota sem veículo: só diz o que leva, e o segmento é conferido', async (
   assert.equal(ok.dados.segmentos, 'cargas_gerais');
   assert.equal((await post(mot.token, '/estrada', { segmentos: 'qualquer', ...trecho, saida: dia })).status, 400);
 });
+
+test('veículo novo já vira um anúncio de frete, com o segmento e a região do veículo', async () => {
+  process.env.ANUNCIO_AUTOMATICO_VEICULO = 'sim';
+  try {
+    const dono = await app.entrar('(66) 99999-1190', 'fornecedor', 'Dono Moto');
+    const r = await post(dono.token, '/veiculos', { tipo: 'carretinha', marcaModelo: 'Moto com carretinha', capacidadeKg: 300 });
+    assert.equal(r.status, 201);
+    assert.ok(r.dados.anuncioId, 'criou o anúncio');
+    const a = (await app.api('GET', `/anuncios/${r.dados.anuncioId}`, null, dono.token)).dados;
+    assert.equal(a.categoria, 'fretes');
+    assert.equal(a.veiculoId, r.dados.id);
+    assert.equal(a.segmento, 'cargas_gerais');
+  } finally { process.env.ANUNCIO_AUTOMATICO_VEICULO = 'nao'; }
+});
