@@ -1,6 +1,7 @@
 // Textinhos de primeira vez em cada módulo (uma frase, bem curta). Chave = caminho da tela; "oferece"/"precisa" quando muda por perfil.
 export const DICAS = {
   '/estrada': { oferece: 'Avise por onde você vai passar. Quem tem carga na sua direção te acha.', precisa: 'Escolha sua cidade e receba aviso quando um motorista for passar por perto.' },
+  '/calculadora': 'Descubra quanto cobrar pela viagem: informe a distância e os gastos.',
   '/calculadora-frete': 'Descubra quanto cobrar pela viagem: informe a distância e os gastos.',
   '/cargas': 'Publique a carga que quer levar. Motoristas respondem com um valor.',
   '/oportunidades': 'Pedidos de clientes perto de você. Toque em um e responda com um valor.',

@@ -8,7 +8,7 @@ import { Icone } from '../../componentes/icones';
 import { cor, fonte } from '../../tema';
 
 const ABAS = [
-  ['inicio', 'Início'], ['buscar', 'Buscar'], ['pedidos', 'Pedidos'], ['anunciar', 'Anunciar'], ['conta', 'Conta'],
+  ['inicio', 'Início'], ['buscar', 'Buscar'], ['pedidos', 'Pedidos'], ['anunciar', 'Anunciar'], ['calculadora', 'Calculadora'], ['conta', 'Conta'],
 ];
 
 // Lê o perfil da conta (oferece / precisa). Roda ao abrir e a cada troca de aba, para a barra acertar logo depois do cadastro ou do login.
@@ -25,7 +25,7 @@ export default function LayoutAbas() {
     atualizarPerfil();
     return sair;
   }, []);
-  const escondida = (nome) => Boolean(perfil) && ((nome === 'anunciar' && !perfil.oferece) || (nome === 'buscar' && !perfil.precisa));
+  const escondida = (nome) => Boolean(perfil) && ((nome === 'anunciar' && !perfil.oferece) || (nome === 'buscar' && !perfil.precisa) || (nome === 'calculadora' && !perfil.oferece));
   return (
     <Tabs screenListeners={{ focus: () => { atualizarPerfil(); } }} screenOptions={{
       headerShown: false,

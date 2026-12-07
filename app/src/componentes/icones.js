@@ -15,6 +15,7 @@ export function Icone({ nome, cor = '#9DB6A4', t = 20, sw = 2 }) {
     case 'pedidos': return <Svg {...p}><Path d="M9 5H5a2 2 0 00-2 2v12a2 2 0 002 2h14a2 2 0 002-2V7a2 2 0 00-2-2h-4" /><Rect x="9" y="3" width="6" height="4" rx="1" /><Path d="M8 12h8M8 16h5" /></Svg>;
     case 'anunciar': return <Svg {...p}><Circle cx="12" cy="12" r="9" /><Path d="M12 8v8M8 12h8" /></Svg>;
     case 'conta': return <Svg {...p}><Circle cx="12" cy="8" r="4" /><Path d="M4 21v-1a8 8 0 0116 0v1" /></Svg>;
+    case 'calculadora': return <Svg {...p}><Rect x="5" y="3" width="14" height="18" rx="2" /><Path d="M8 7h8M8 12h2M12 12h2M16 12h0M8 16h2M12 16h2M16 16h0" /></Svg>;
     case 'pin': return <Svg {...p}><Path d="M12 22s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z" /><Circle cx="12" cy="10" r="2.5" /></Svg>;
     case 'voltar': return <Svg {...p}><Path d="M15 18l-6-6 6-6" /></Svg>;
     case 'filtro': return <Svg {...p}><Path d="M4 6h16M7 12h10M10 18h4" /></Svg>;

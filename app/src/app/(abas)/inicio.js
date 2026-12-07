@@ -201,11 +201,6 @@ export default function Inicio() {
           </Pressable>}
         </View>
 
-        {oferece && <Pressable accessibilityRole="button" onPress={() => router.push('/calculadora-frete')} style={({ pressed }) => [estilos.atalho, { marginTop: 12, marginHorizontal: 20 }, pressed && { opacity: 0.85 }]}>
-          <Icone nome="fretes" cor={cor.verde} t={20} />
-          <View style={{ flex: 1 }}><Text style={estilos.atalhoTexto}>Calculadora de frete</Text><Text style={estilos.atalhoSub}>Quanto cobrar pela viagem</Text></View>
-        </Pressable>}
-
         {rotaDestaque && (<>
           <View style={estilos.secaoLinha}>
             <Text style={estilos.tituloSecao}>Na estrada agora</Text>

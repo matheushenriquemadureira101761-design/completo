@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import Tela from '../componentes/Tela';
 import { Botao, Campo, Mensagem, Texto } from '../componentes/ui';
 import { api } from '../servicos/api';
@@ -22,6 +22,7 @@ function Linha({ rotulo, valor, forte, negativo, destaque }) {
 
 /** Calculadora de frete (Plano Básico): quanto custa a viagem, quanto quer ganhar e quanto cobrar. */
 export default function CalculadoraFrete() {
+  const caminho = usePathname();
   const [liberada, setLiberada] = useState(null); // null = carregando
   const [erroAcesso, setErroAcesso] = useState(null);
   const [c, setC] = useState(VAZIO);
@@ -41,7 +42,7 @@ export default function CalculadoraFrete() {
   if (!liberada) {
     return (
       <Tela compacto titulo="Calculadora de frete" subtitulo="Descubra quanto cobrar">
-        <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
+        {caminho !== '/calculadora' && <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />}
         <View style={estilos.cartao}>
           <Text style={estilos.titulo}>Disponível no Plano Básico</Text>
           <Texto suave>Informe combustível, consumo e distância, some os custos da viagem e veja quanto cobrar para ter o lucro que você quer.</Texto>
@@ -53,7 +54,7 @@ export default function CalculadoraFrete() {
 
   return (
     <Tela compacto titulo="Calculadora de frete" subtitulo="Quanto custa a viagem e quanto cobrar">
-      <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
+      {caminho !== '/calculadora' && <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />}
 
       <View style={estilos.cartao}>
         <Text style={estilos.titulo}>Dados da viagem</Text>

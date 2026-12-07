@@ -11,7 +11,7 @@ import { usePerfil } from './ExigePerfil';
 import { DICAS } from '../servicos/dicas';
 
 // Telas "raiz" (abas e entrada): ali não há para onde voltar. Em todas as outras, a seta de voltar aparece sempre, grande e no mesmo lugar.
-const SEM_SETA = ['/', '/inicio', '/buscar', '/anunciar', '/pedidos', '/conta', '/boas-vindas'];
+const SEM_SETA = ['/', '/inicio', '/buscar', '/anunciar', '/pedidos', '/conta', '/calculadora', '/boas-vindas'];
 // Só o Início e as telas de entrada têm a faixa verde grande. Dentro dos módulos o cabeçalho é leve (seta, título e ajuda).
 const COM_FAIXA_VERDE = ['/entrada', '/entrar', '/codigo', '/cadastro-feito', '/escolher-cidade', '/conta-suspensa', '/assinatura-ativa'];
 function voltar() { if (router.canGoBack()) router.back(); else router.replace('/inicio'); }
