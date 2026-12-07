@@ -35,7 +35,7 @@ export default function Chat() {
   const [carregado, setCarregado] = useState(false);
   const [pendentes, setPendentes] = useState(() => pendentesDaConversa(id)); // mensagens que ainda não saíram por falta de internet
   const [gravando, setGravando] = useState(false);
-  const [menu, setMenu] = useState(false); // "⋯": denunciar ou bloquear a outra pessoa
+  const [menu, setMenu] = useState(false); // "⋯": denunciar a outra pessoa (quem decide o que fazer é a equipe da AGROVINC)
   const [segundos, setSegundos] = useState(0);
   const segRef = useRef(0);
   const gravador = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
@@ -159,7 +159,7 @@ export default function Chat() {
           <Text style={estilos.topoSub} numberOfLines={1}>{conversa?.titulo ?? 'Chat da AGROVINC'}</Text>
         </Pressable>
         {conversa?.outroId ? (
-          <Pressable onPress={() => setMenu((m) => !m)} style={estilos.btnVoltar} hitSlop={8} accessibilityRole="button" accessibilityLabel="Mais opções: denunciar ou bloquear">
+          <Pressable onPress={() => setMenu((m) => !m)} style={estilos.btnVoltar} hitSlop={8} accessibilityRole="button" accessibilityLabel="Mais opções: denunciar">
             <Text style={{ fontSize: 24, lineHeight: 26, color: cor.texto }}>⋯</Text>
           </Pressable>
         ) : null}
@@ -214,10 +214,6 @@ export default function Chat() {
           <Pressable onPress={() => { setMenu(false); router.push({ pathname: `/denunciar-pessoa/${conversa.outroId}`, params: { nome: conversa.outroNome, conversa: String(id) } }); }}
             style={estilos.menuItem} accessibilityRole="button">
             <Text style={estilos.menuTexto}>Denunciar {conversa.outroNome}</Text>
-          </Pressable>
-          <Pressable onPress={() => { setMenu(false); router.push({ pathname: `/bloquear/${conversa.outroId}`, params: { nome: conversa.outroNome } }); }}
-            style={estilos.menuItem} accessibilityRole="button">
-            <Text style={estilos.menuTexto}>Bloquear {conversa.outroNome}</Text>
           </Pressable>
         </View>
       ) : null}

@@ -92,7 +92,7 @@ function Pedido({ o, papel, aoMudar }) {
       )}
       {erroAcao ? <Mensagem>{erroAcao}</Mensagem> : null}
       {papel === 'recebidos' && (
-        <Botao tipo="link" titulo="Bloquear esta pessoa" aoTocar={() => router.push({ pathname: `/bloquear/${o.outroId}`, params: { nome: o.outroNome } })} />
+        <Botao tipo="link" titulo="Denunciar esta pessoa" aoTocar={() => router.push({ pathname: `/denunciar-pessoa/${o.outroId}`, params: { nome: o.outroNome } })} />
       )}
     </View>
   );

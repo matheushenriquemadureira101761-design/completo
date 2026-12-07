@@ -148,7 +148,6 @@ export default function DetalheAnuncio() {
           {!a.meu && (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
               <Botao tipo="link" titulo="Denunciar anúncio" aoTocar={() => router.push(`/denunciar/${a.id}`)} />
-              <Botao tipo="link" titulo="Bloquear quem oferece" aoTocar={() => router.push({ pathname: `/bloquear/${a.fornecedor.id}`, params: { nome: a.fornecedor.nome } })} />
             </View>
           )}
           {avisoPlano && (
