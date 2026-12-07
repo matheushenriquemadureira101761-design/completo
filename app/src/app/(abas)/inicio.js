@@ -160,7 +160,7 @@ export default function Inicio() {
         )}
 
         {precisa && <View style={estilos.segmentos}>
-          {[...SEGMENTOS.filter((s) => s.valor !== 'tudo'), { valor: 'servicos', nome: 'Serviços Especializados', resumo: 'Manutenção, operação e assistência', icone: 'servicos', categoria: 'Serviço' }].map((s) => (
+          {SEGMENTOS.filter((s) => s.valor !== 'tudo').map((s) => (
             <Pressable key={s.valor} accessibilityRole="button" accessibilityLabel={`${s.nome}. ${s.resumo}`}
               onPress={() => router.push({ pathname: '/(abas)/buscar', params: s.categoria ? { categoria: s.categoria } : { segmento: s.valor } })}
               style={({ pressed }) => [estilos.segmento, pressed && { opacity: 0.85 }]}>
@@ -170,6 +170,19 @@ export default function Inicio() {
             </Pressable>
           ))}
         </View>}
+
+        {/* Serviços Especializados é de quem OFERECE (oficina, drone agrícola, assistência): é onde cadastra o seu serviço. Quem só precisa não vê. */}
+        {oferece && (
+          <View style={estilos.segmentos}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Serviços Especializados. Manutenção, operação e assistência. Cadastre o seu serviço"
+              onPress={() => router.push({ pathname: '/(abas)/anunciar', params: { categoria: 'serviço' } })}
+              style={({ pressed }) => [estilos.segmento, pressed && { opacity: 0.85 }]}>
+              <View style={[estilos.segmentoIcone, { backgroundColor: cor.verdeClaro }]}><Icone nome="servicos" cor={cor.dourado} t={24} /></View>
+              <Text style={estilos.segmentoNome}>Serviços Especializados</Text>
+              <Text style={estilos.segmentoResumo} numberOfLines={2}>Manutenção, operação e assistência. Cadastre o seu serviço.</Text>
+            </Pressable>
+          </View>
+        )}
 
         {oferece && !precisa && (
           <Pressable accessibilityRole="button" accessibilityLabel="Guia da região. Encontre empresas e prestadores perto de você" onPress={() => router.push('/guia')} style={({ pressed }) => [estilos.guiaGrande, pressed && { opacity: 0.92 }]}>
@@ -222,11 +235,6 @@ export default function Inicio() {
           </Pressable>
         </>)}
 
-        {/* A lista de categorias só aparece para quem oferece (é por onde ele anuncia); quem precisa já tem os três módulos lá em cima. */}
-        {oferece && !precisa && (<>
-          <View style={estilos.secaoLinha}><Text style={estilos.tituloSecao}>Anunciar por categoria</Text></View>
-          <GridAcoes aoTocar={abrirAcao} precisa={precisa} oferece={oferece} />
-        </>)}
         {erro ? <View style={{ padding: 16 }}><Text style={{ color: cor.erro, fontFamily: fonte.normal, fontSize: 13 }}>{erro}</Text></View> : null}
       </ScrollView>
     </View>
