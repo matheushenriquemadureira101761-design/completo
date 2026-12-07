@@ -93,7 +93,7 @@ export default function Entrada() {
         value={formatarCelular(celular)} onChangeText={(t) => setCelular(normalizarCelular(t).slice(0, 13))}
         estado={erroCel ? 'erro' : celOk ? 'ok' : null} erro={erroCel} ok={celOk ? 'Número de WhatsApp válido' : null} />
 
-      <Campo rotulo="Sua idade" placeholder="Ex.: 45" keyboardType="number-pad" maxLength={3} value={idade} onChangeText={(v) => setIdade(v.replace(/D/g, ''))}
+      <Campo rotulo="Sua idade" placeholder="Ex.: 45" keyboardType="number-pad" maxLength={3} value={idade} onChangeText={(v) => setIdade(v.replace(/[^0-9]/g, ''))}
         estado={erroIdade ? 'erro' : idadeOk ? 'ok' : null} erro={erroIdade} />
 
       <View style={{ gap: 6 }}>
