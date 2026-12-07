@@ -27,6 +27,12 @@ const SUGESTOES = {
   fretes: ['Graneleiro', 'Bitrem', 'Rodotrem', 'Boiadeiro', 'Carga seca', 'Seguro de carga'],
   servicos: ['Com equipamento próprio', 'Atende fim de semana', 'Emite nota fiscal', 'Mão de obra especializada'],
 };
+// Sugestões de frete conforme o segmento: em Cargas Gerais não aparece boiadeiro nem graneleiro; no Agronegócio não aparece mudança.
+const FRETE_SEGMENTO = {
+  cargas_gerais: ['Baú', 'Carroceria aberta', 'Mudança', 'Carga seca', 'Com ajudante', 'Seguro de carga'],
+  agronegocio: ['Graneleiro', 'Bitrem', 'Rodotrem', 'Boiadeiro', 'Prancha', 'Seguro de carga'],
+};
+const sugestoesDe = (categoria, segmento) => (categoria === 'fretes' ? (FRETE_SEGMENTO[segmento] ?? (segmento === 'ambos' ? [...new Set([...FRETE_SEGMENTO.cargas_gerais, ...FRETE_SEGMENTO.agronegocio])] : ['Carga seca', 'Seguro de carga', 'Com ajudante'])) : SUGESTOES[categoria]);
 const UNIDADES = [{ valor: 'hora', rotulo: 'Hora' }, { valor: 'hectare', rotulo: 'Hectare' }, { valor: 'km', rotulo: 'Km' }, { valor: 'dia', rotulo: 'Dia' }, { valor: 'servico', rotulo: 'Serviço' }];
 const RAIOS = [30, 50, 100, 200, 500];
 const MAX_FOTOS = 6;
@@ -223,7 +229,7 @@ export default function FormularioAnuncio({ anuncioId = null }) {
         </View>
       )}
 
-      {pedeSegmento && (
+      {pedeSegmento && !(pre.segmento === 'cargas_gerais' || pre.segmento === 'agronegocio') && (
         <View style={{ gap: 8 }}>
           <Rotulo>Para qual segmento?</Rotulo>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -267,7 +273,7 @@ export default function FormularioAnuncio({ anuncioId = null }) {
         <View style={{ gap: 8 }}>
           <Rotulo>Características (toque para marcar)</Rotulo>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {[...SUGESTOES[categoria], ...caracteristicas.filter((c) => !SUGESTOES[categoria].includes(c))].map((c) => {
+            {[...sugestoesDe(categoria, segmento), ...caracteristicas.filter((c) => !sugestoesDe(categoria, segmento).includes(c))].map((c) => {
               const on = caracteristicas.includes(c);
               return (
                 <Pressable key={c} onPress={() => alternar(c)} style={[estilos.pilula, on && estilos.pilulaOn]} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
