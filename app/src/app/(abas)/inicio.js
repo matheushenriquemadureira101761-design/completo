@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { View, Text, ScrollView, Pressable, RefreshControl, Dimensions, StyleSheet } from 'react-native';
+import { View, Text, Image, ScrollView, Pressable, RefreshControl, Dimensions, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -97,8 +97,7 @@ export default function Inicio() {
         <View style={[estilos.hero, { paddingTop: insets.top + 12 }]}>
           <FundoHero />
           <View style={estilos.marcaLinha}>
-            <View style={estilos.marcaSinal}><Text style={estilos.marcaLetra}>A</Text></View>
-            {escala < 1.25 ? <Text style={estilos.marca} numberOfLines={1}>AGROVINC</Text> : null}
+            <Image source={require('../../../assets/logo-abertura.png')} resizeMode="contain" accessibilityLabel="AGROVINC" style={{ width: 82, height: 60 }} />
             <BotaoAjuda estilo={{ marginLeft: 'auto', marginRight: 8 }} />
             <Pressable accessibilityRole="button" accessibilityLabel={avisos ? `Avisos, ${avisos} não lidos` : 'Avisos'} onPress={() => router.push('/notificacoes')} style={[estilos.perfil, { marginRight: 8 }]}>
               <Icone nome="sino" cor="#FFFFFF" t={19} />

@@ -1,4 +1,4 @@
-import { View, ScrollView, KeyboardAvoidingView, Platform, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Image, ScrollView, KeyboardAvoidingView, Platform, Text, Pressable, StyleSheet } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -66,7 +66,7 @@ export default function Tela({ children, titulo, subtitulo, compacto = false, ro
               <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="#1F2328" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M15 18l-6-6 6-6" /></Svg>
             </Pressable>
           )}
-          <View style={compacto ? estilos.logoPequena : estilos.logo} accessibilityLabel="Logo AGROVINC"><Text style={compacto ? estilos.logoLetraPequena : estilos.logoLetra}>A</Text></View>
+          <Image source={require('../../assets/logo-abertura.png')} resizeMode="contain" accessibilityLabel="Logo AGROVINC" style={compacto ? { width: 64, height: 46 } : { width: 130, height: 94, marginBottom: 8 }} />
           <View style={compacto ? { flex: 1, marginRight: 44 } : { alignItems: 'center' }}>
             <Text style={[estilos.marca, compacto && { fontSize: 20 }]} numberOfLines={2} accessibilityRole="header">{titulo || 'AGROVINC'}</Text>
             {subtitulo !== null && <Text style={[estilos.slogan, !compacto && { textAlign: 'center' }]} numberOfLines={2}>{subtitulo ?? 'Conectando quem faz o Agro acontecer.'}</Text>}
