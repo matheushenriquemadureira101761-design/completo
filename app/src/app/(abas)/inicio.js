@@ -171,16 +171,22 @@ export default function Inicio() {
           ))}
         </View>}
 
-        {/* Serviços Especializados é de quem OFERECE (oficina, drone agrícola, assistência): é onde cadastra o seu serviço. Quem só precisa não vê. */}
+        {/* Quem OFERECE: Cargas Gerais, Agronegócio e Serviços Especializados são os lugares de cadastrar o que oferece. Quem só precisa não vê Serviços. */}
         {oferece && (
           <View style={estilos.segmentos}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Serviços Especializados. Manutenção, operação e assistência. Cadastre o seu serviço"
-              onPress={() => router.push({ pathname: '/(abas)/anunciar', params: { categoria: 'serviço' } })}
-              style={({ pressed }) => [estilos.segmento, pressed && { opacity: 0.85 }]}>
-              <View style={[estilos.segmentoIcone, { backgroundColor: cor.verdeClaro }]}><Icone nome="servicos" cor={cor.dourado} t={24} /></View>
-              <Text style={estilos.segmentoNome}>Serviços Especializados</Text>
-              <Text style={estilos.segmentoResumo} numberOfLines={2}>Manutenção, operação e assistência. Cadastre o seu serviço.</Text>
-            </Pressable>
+            {[
+              { k: 'cg', nome: 'Cargas Gerais', resumo: 'Mudanças, móveis e entregas. Cadastre o seu frete.', icone: 'fretes', params: { categoria: 'frete', segmento: 'cargas_gerais' } },
+              { k: 'ag', nome: 'Agronegócio', resumo: 'Grãos, máquinas e pranchas. Cadastre o que você oferece.', icone: 'maquinas', params: { segmento: 'agronegocio' }, ouro: true },
+              { k: 'se', nome: 'Serviços Especializados', resumo: 'Manutenção, operação e assistência. Cadastre o seu serviço.', icone: 'servicos', params: { categoria: 'serviço' } },
+            ].filter((t) => t.k === 'se' || !precisa).map((t) => (
+              <Pressable key={t.k} accessibilityRole="button" accessibilityLabel={`${t.nome}. ${t.resumo}`}
+                onPress={() => router.push({ pathname: '/(abas)/anunciar', params: t.params })}
+                style={({ pressed }) => [estilos.segmento, pressed && { opacity: 0.85 }]}>
+                <View style={[estilos.segmentoIcone, { backgroundColor: t.ouro ? cor.ouroClaro : cor.verdeClaro }]}><Icone nome={t.icone} cor={cor.dourado} t={24} /></View>
+                <Text style={estilos.segmentoNome}>{t.nome}</Text>
+                <Text style={estilos.segmentoResumo} numberOfLines={2}>{t.resumo}</Text>
+              </Pressable>
+            ))}
           </View>
         )}
 

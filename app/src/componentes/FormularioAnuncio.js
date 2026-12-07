@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, Image, ScrollView, TextInput, ActivityIndicator, StyleSheet } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import Tela from './Tela';
@@ -13,6 +13,7 @@ import { exigirConta } from '../servicos/gate';
 import { tratarErroDeAcesso } from '../servicos/erros';
 import { buscarCidades } from '../lib/validacao';
 import { cor, fonte } from '../tema';
+import { categoriaDaTela } from '../servicos/segmentos';
 
 const CATS = [
   { valor: 'maquinas', nome: 'Máquinas', exemplo: 'Ex.: Trator 110 cv com operador' },
@@ -50,6 +51,12 @@ export default function FormularioAnuncio({ anuncioId = null }) {
   const [me, setMe] = useState(null);
   const [categoria, setCategoria] = useState(null);
   const [segmento, setSegmento] = useState(null);
+  const pre = useLocalSearchParams(); // vindo dos cards do Início: já marca a categoria e o segmento
+  useEffect(() => {
+    if (editando) return;
+    const c = categoriaDaTela(pre.categoria); if (c) setCategoria(c);
+    if (pre.segmento === 'cargas_gerais' || pre.segmento === 'agronegocio') setSegmento(pre.segmento);
+  }, [editando, pre.categoria, pre.segmento]);
   const [veiculoId, setVeiculoId] = useState(null);
   const [veiculos, setVeiculos] = useState([]);
   const [titulo, setTitulo] = useState('');
