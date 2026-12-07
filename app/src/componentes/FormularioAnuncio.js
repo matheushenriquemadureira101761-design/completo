@@ -199,7 +199,7 @@ export default function FormularioAnuncio({ anuncioId = null }) {
         </View>
       </View>
 
-      {categoria === 'fretes' && (
+      {categoria === 'fretes' && veiculos.length > 0 && ( // sem veículo cadastrado, a pergunta não aparece
         <View style={{ gap: 8 }}>
           <Rotulo>Usar um veículo cadastrado?</Rotulo>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
