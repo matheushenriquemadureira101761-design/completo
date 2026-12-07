@@ -10,7 +10,8 @@
     "migrar": "node src/migrar.js",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
     "legal": "node scripts/copiar-termos.mjs",
-    "textos": "node scripts/extrair-textos.mjs"
+    "textos": "node scripts/extrair-textos.mjs",
+    "erros": "node scripts/numerar-erros.mjs"
   },
   "engines": {
     "node": ">=20"

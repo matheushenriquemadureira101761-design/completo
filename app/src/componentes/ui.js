@@ -1,6 +1,8 @@
 import { Pressable, Text, TextInput, View, ActivityIndicator, StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { useState } from 'react';
 import { cor, fonte, raio, sombra } from '../tema';
+import { enviarRelato } from '../servicos/relato';
 
 export function Botao({ titulo, aoTocar, desligado = false, carregando = false, tipo = 'principal', acessibilidade }) {
   const principal = tipo === 'principal';
@@ -29,15 +31,33 @@ export function Rotulo({ children }) {
   return <Text style={estilos.rotulo}>{children}</Text>;
 }
 
+// Erro com número ("... (Erro 1042)"): oferece mandar o erro para a equipe com um toque.
+function EnviarErro() {
+  const [estado, setEstado] = useState('parado'); // parado | enviando | enviado | falhou
+  if (estado === 'enviado') return <Text style={{ fontFamily: fonte.media, fontSize: 13, color: cor.ok }}>Enviado para a equipe. Obrigado!</Text>;
+  return (
+    <Pressable accessibilityRole="button" disabled={estado === 'enviando'} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}
+      onPress={async () => { setEstado('enviando'); try { await enviarRelato(); setEstado('enviado'); } catch { setEstado('falhou'); } }}>
+      <Text style={{ fontFamily: fonte.forte, fontSize: 14, color: cor.dourado, textDecorationLine: 'underline' }}>
+        {estado === 'enviando' ? 'Enviando…' : estado === 'falhou' ? 'Não foi possível enviar. Toque para tentar de novo' : 'Enviar este erro para a equipe'}
+      </Text>
+    </Pressable>
+  );
+}
+
 export function Mensagem({ tipo = 'erro', children }) {
   if (!children) return null;
   const c = tipo === 'erro' ? cor.erro : cor.ok;
+  const comNumero = tipo === 'erro' && typeof children === 'string' && children.includes('(Erro ') && children.trimEnd().endsWith(')');
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }} accessibilityLiveRegion="polite">
       <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={tipo === 'erro' ? 2.4 : 3} style={{ marginTop: 2 }}>
         {tipo === 'erro' ? <Path d="M12 3L2 21h20L12 3zM12 10v4M12 17.5v.5" /> : <Path d="M20 6L9 17l-5-5" />}
       </Svg>
-      <Text style={{ flex: 1, fontFamily: fonte.media, fontSize: 13, color: c, lineHeight: 19 }}>{children}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: fonte.media, fontSize: 13, color: c, lineHeight: 19 }}>{children}</Text>
+        {comNumero ? <EnviarErro /> : null}
+      </View>
     </View>
   );
 }

@@ -2,6 +2,7 @@
 // (ex.: EXPO_PUBLIC_API_URL=http://192.168.0.10:3333 no arquivo .env do app).
 import { obterToken, lerCidadeVisitante } from './sessao';
 import { guardar, lembrar, definirSemRede } from './offline';
+import { numeroPorStatus, guardarUltimoErro } from './relato';
 
 // No app publicado, se faltar a variável na hora de gerar a versão, usa o servidor de verdade (nunca "localhost", que deixaria o app sem funcionar).
 // Na versão web servida pelo próprio servidor (/app), a API é o mesmo endereço da página.
@@ -13,8 +14,14 @@ export const API_URL = (process.env.EXPO_PUBLIC_API_URL || ORIGEM_WEB || (__DEV_
 // EXPO_PUBLIC_MODO_DEMO=false no .env do app. Nos aplicativos publicados nas lojas, o modo demo NUNCA liga.
 const MODO_DEMO = __DEV__ && process.env.EXPO_PUBLIC_MODO_DEMO !== 'false';
 
+// Todo erro mostrado na tela leva o NÚMERO dele ("Erro 1042"): a pessoa manda esse número para a equipe e fica fácil achar o problema.
 export class ErroApi extends Error {
-  constructor(mensagem, status, dados) { super(mensagem); this.status = status; this.dados = dados; }
+  constructor(mensagem, status, dados) {
+    const numero = Number(dados?.numero) || numeroPorStatus(status, mensagem);
+    super(`${mensagem} (Erro ${numero})`);
+    this.status = status; this.dados = dados; this.numero = numero; this.mensagemSimples = mensagem;
+    guardarUltimoErro({ numero, codigo: dados?.codigo, status, mensagem });
+  }
 }
 
 // Traduz mensagens técnicas comuns (em inglês) para algo que o usuário entenda.

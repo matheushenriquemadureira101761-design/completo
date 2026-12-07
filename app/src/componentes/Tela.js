@@ -9,6 +9,7 @@ import BotaoAjuda from './BotaoAjuda';
 import Dica from './Dica';
 import { usePerfil } from './ExigePerfil';
 import { DICAS } from '../servicos/dicas';
+import { definirTela } from '../servicos/relato';
 
 // Telas "raiz" (abas e entrada): ali não há para onde voltar. Em todas as outras, a seta de voltar aparece sempre, grande e no mesmo lugar.
 const SEM_SETA = ['/', '/inicio', '/buscar', '/anunciar', '/pedidos', '/conta', '/calculadora', '/boas-vindas'];
@@ -23,6 +24,7 @@ function voltar() { if (router.canGoBack()) router.back(); else router.replace('
 export default function Tela({ children, titulo, subtitulo, compacto = false, rodape = null }) {
   const insets = useSafeAreaInsets();
   const caminho = usePathname();
+  definirTela(caminho);
   const seta = !SEM_SETA.includes(caminho);
   const perfil = usePerfil();
   const d = DICAS[caminho];

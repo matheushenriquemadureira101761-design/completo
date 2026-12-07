@@ -8,6 +8,7 @@ import Usuarios from './telas/Usuarios.jsx';
 import Anuncios from './telas/Anuncios.jsx';
 import { Pedidos, Pagamentos } from './telas/Listas.jsx';
 import ChatBarrado from './telas/ChatBarrado.jsx';
+import Relatos from './telas/Relatos.jsx';
 import Auditoria from './telas/Auditoria.jsx';
 import Verificacoes from './telas/Verificacoes.jsx';
 import Aparencia from './telas/Aparencia.jsx';
@@ -28,6 +29,7 @@ const TELAS = [
   { id: 'estrada', nome: 'Na Estrada e cargas' },
   { id: 'pagamentos', nome: 'Pagamentos' },
   { id: 'chat', nome: 'Chat barrado' },
+  { id: 'relatos', nome: 'Problemas relatados' },
   { id: 'verificacoes', nome: 'Verificações' },
   { id: 'guia', nome: 'Guia da região' },
   { id: 'regras', nome: 'Planos e regras' },
@@ -97,6 +99,7 @@ export default function App() {
         {tela === 'veiculos' && <Veiculos aoAbrirUsuario={abrirUsuario} />}
         {tela === 'estrada' && <Estrada aoAbrirUsuario={abrirUsuario} />}
         {tela === 'chat' && <ChatBarrado />}
+        {tela === 'relatos' && <Relatos />}
         {tela === 'verificacoes' && <Verificacoes />}
         {tela === 'guia' && <Guia />}
         {tela === 'regras' && <Regras />}

@@ -22,6 +22,8 @@ import { rotasFrota } from './routes/frota.js';
 import { rotasPaginas } from './routes/paginas.js';
 import { rotasAparencia } from './routes/aparencia.js';
 import { rotasGuia } from './routes/guia.js';
+import { rotasSuporte } from './routes/suporte.js';
+import { numeroDoErro } from './lib/codigosErro.js';
 import { rotasEstrada, rotasCargas, rotasInteresses, rotasDemandas, rotasPropostasDemanda } from './routes/estrada.js';
 import { PASTA_FOTOS, CATEGORIAS, UNIDADES } from './services/anuncios.js';
 
@@ -32,6 +34,12 @@ const PASTA_WEB = path.join(RAIZ, '..', 'app', 'dist'); // versão web do app (s
 
 export function criarApp() {
   const app = express();
+  // Toda resposta de erro leva o NÚMERO do erro (a pessoa manda esse número para a equipe).
+  app.use((_req, res, next) => {
+    const json = res.json.bind(res);
+    res.json = (corpo) => json(res.statusCode >= 400 && corpo && typeof corpo === 'object' && corpo.codigo && corpo.numero === undefined ? { ...corpo, numero: numeroDoErro(corpo.codigo) } : corpo);
+    next();
+  });
   app.set('trust proxy', 1);
   // O mapa do Guia roda num quadro dentro da versão web e carrega o Leaflet (unpkg) e as imagens do OpenStreetMap; o quadro herda esta política.
   app.use(helmet({
@@ -91,6 +99,7 @@ export function criarApp() {
   app.use('/usuarios', rotasUsuarios);
   app.use('/aparencia', rotasAparencia);
   app.use('/guia', rotasGuia);
+  app.use('/suporte', rotasSuporte);
   app.use('/admin', rotasAdmin);
   app.use('/webhooks', rotasWebhooks);
   app.use('/', rotasPagamentos);

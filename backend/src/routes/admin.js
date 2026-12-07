@@ -38,6 +38,7 @@ import * as Ap from '../services/aparencia.js';
 import * as Tx from '../services/textos.js';
 import * as Rg from '../services/regras.js';
 import * as Gu from '../services/guia.js';
+import * as Rl from '../services/relatos.js';
 rotasAdmin.get('/verificacoes', async (_req, res) => res.json({ itens: await V.pendentes() }));
 rotasAdmin.get('/verificacoes/:id/documento', async (req, res) => { const d = await V.documento(req.params.id); res.set('Content-Type', d.mime).set('Cache-Control', 'no-store').send(d.documento); });
 rotasAdmin.post('/verificacoes/:id/decidir', async (req, res) => res.json(await V.decidir(req.params.id, req.body ?? {})));
@@ -47,6 +48,8 @@ rotasAdmin.post('/aparencia', async (req, res) => res.json(await Ap.salvar(req.b
 rotasAdmin.post('/aparencia/restaurar', async (_req, res) => res.json(await Ap.restaurar()));
 // Textos do app trocados pela equipe (o painel manda a lista inteira de trocas).
 // Guia da região: a equipe cadastra à mão empresas reais (informação comercial pública). O app só mostra; ninguém é contatado.
+rotasAdmin.get('/relatos', async (req, res) => res.json(await Rl.listar(req.query.situacao)));
+rotasAdmin.post('/relatos/:id/resolver', async (req, res) => res.json(await Rl.resolver(req.params.id)));
 rotasAdmin.get('/guia', async (req, res) => res.json(await Gu.listarEquipe(req.query)));
 rotasAdmin.post('/guia', async (req, res) => res.status(201).json(await Gu.criar(req.body ?? {})));
 rotasAdmin.get('/guia/pedidos', async (req, res) => res.json(await Gu.pedidosAbertos(req.query.status)));

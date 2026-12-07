@@ -31,6 +31,12 @@ export default function Buscar() {
   const pedido = useRef(0);
   const ajuda = AJUDA_SEGMENTO[segmento];
 
+  // A aba já pode estar aberta: se o Início mandar outro módulo, troca o filtro.
+  useEffect(() => {
+    if (params?.segmento) { setSegmento(segmentoOuTudo(String(params.segmento))); setCategoria(''); }
+    if (params?.categoria) { setCategoria(categoriaDaTela(params.categoria)); setSegmento('tudo'); }
+  }, [params?.segmento, params?.categoria]);
+
   useEffect(() => {
     const termo = texto.trim();
     const temRota = categoria === 'fretes' && rota;

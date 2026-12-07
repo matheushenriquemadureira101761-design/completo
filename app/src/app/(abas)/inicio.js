@@ -160,9 +160,9 @@ export default function Inicio() {
         )}
 
         {precisa && <View style={estilos.segmentos}>
-          {SEGMENTOS.filter((s) => s.valor !== 'tudo').map((s) => (
+          {[...SEGMENTOS.filter((s) => s.valor !== 'tudo'), { valor: 'servicos', nome: 'Serviços Especializados', resumo: 'Manutenção, operação e assistência', icone: 'servicos', categoria: 'Serviço' }].map((s) => (
             <Pressable key={s.valor} accessibilityRole="button" accessibilityLabel={`${s.nome}. ${s.resumo}`}
-              onPress={() => router.push({ pathname: '/(abas)/buscar', params: { segmento: s.valor } })}
+              onPress={() => router.push({ pathname: '/(abas)/buscar', params: s.categoria ? { categoria: s.categoria } : { segmento: s.valor } })}
               style={({ pressed }) => [estilos.segmento, pressed && { opacity: 0.85 }]}>
               <View style={[estilos.segmentoIcone, { backgroundColor: s.valor === 'agronegocio' ? cor.ouroClaro : cor.verdeClaro }]}><Icone nome={s.icone} cor={cor.dourado} t={24} /></View>
               <Text style={estilos.segmentoNome}>{s.nome}</Text>
@@ -222,8 +222,11 @@ export default function Inicio() {
           </Pressable>
         </>)}
 
-        <View style={estilos.secaoLinha}><Text style={estilos.tituloSecao}>Explore por categoria</Text></View>
-        <GridAcoes aoTocar={abrirAcao} precisa={precisa} oferece={oferece} />
+        {/* A lista de categorias só aparece para quem oferece (é por onde ele anuncia); quem precisa já tem os três módulos lá em cima. */}
+        {oferece && !precisa && (<>
+          <View style={estilos.secaoLinha}><Text style={estilos.tituloSecao}>Anunciar por categoria</Text></View>
+          <GridAcoes aoTocar={abrirAcao} precisa={precisa} oferece={oferece} />
+        </>)}
         {erro ? <View style={{ padding: 16 }}><Text style={{ color: cor.erro, fontFamily: fonte.normal, fontSize: 13 }}>{erro}</Text></View> : null}
       </ScrollView>
     </View>
@@ -254,8 +257,8 @@ const estilos = StyleSheet.create({
   guiaTitulo: { fontFamily: fonte.titulo, fontSize: 24, color: '#FFFFFF', letterSpacing: -0.3 },
   guiaSub: { fontFamily: fonte.normal, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.88)', marginTop: 4 },
   guiaChamada: { fontFamily: fonte.forte, fontSize: 14, color: cor.ouro, marginTop: 10 },
-  segmentos: { flexDirection: 'row', gap: 12, marginTop: 18, paddingHorizontal: 20 },
-  segmento: { flex: 1, minHeight: 138, padding: 16, backgroundColor: cor.folha, borderRadius: raio.cartao, borderWidth: 1, borderColor: cor.borda, ...sombra.suave },
+  segmentos: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 18, paddingHorizontal: 20 },
+  segmento: { flexGrow: 1, flexBasis: '44%', minHeight: 138, padding: 16, backgroundColor: cor.folha, borderRadius: raio.cartao, borderWidth: 1, borderColor: cor.borda, ...sombra.suave },
   segmentoIcone: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   segmentoNome: { fontFamily: fonte.forte, fontSize: 15, color: cor.texto, marginTop: 14 },
   segmentoResumo: { fontFamily: fonte.normal, fontSize: 12, lineHeight: 17, color: cor.textoApagado, marginTop: 4 },

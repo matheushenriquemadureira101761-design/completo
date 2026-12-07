@@ -175,8 +175,8 @@ export default function Conta() {
 
       <Grupo titulo="Minha conta">
         <Item titulo="Editar meu perfil" sub="Logo, fotos da empresa, apresentação, CNPJ e WhatsApp" aoTocar={() => router.push('/editar-perfil')} />
+        <Item titulo="Falar com a equipe" sub="Reportar um problema ou mandar o número de um erro" aoTocar={() => router.push('/reportar')} />
         <Item titulo="Planos" sub={me?.planoNome ? `Seu plano: ${me.planoNome}` : null} aoTocar={() => router.push('/planos')} />
-        <Item titulo="Pessoas bloqueadas" aoTocar={() => router.push('/bloqueados')} />
       </Grupo>
 
       <Grupo titulo="Leitura">

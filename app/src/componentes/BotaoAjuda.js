@@ -56,6 +56,9 @@ export default function BotaoAjuda({ estilo }) {
                   <Text style={estilos.linhaTexto}>{i.texto}</Text>
                 </Pressable>
               ))}
+              <Pressable accessibilityRole="button" onPress={() => { setAberto(false); router.push('/reportar'); }} style={estilos.linha}>
+                <Text style={estilos.linhaTexto}>Reportar um problema</Text>
+              </Pressable>
               <Pressable accessibilityRole="button" onPress={() => { setAberto(false); abrirSuporte(); }} style={estilos.linha}>
                 <Text style={estilos.linhaTexto}>Falar com o suporte</Text>
               </Pressable>
