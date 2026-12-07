@@ -10,7 +10,7 @@ import { cor, fonte, raio, sombra } from '../tema';
 
 // Guia da região: empresas e serviços do campo cadastrados pela equipe da AGROVINC a partir de informação comercial pública.
 // É só consulta: a AGROVINC não contata essas empresas, não dá nota e não diz que são parceiras. Só a equipe, pelo painel, corrige ou remove.
-// Telefone: só no plano Básico em diante (o servidor decide e nem envia o número aos demais).
+// Contato (WhatsApp, e-mail, telefone): só no plano Básico em diante (o servidor decide e nem envia o número aos demais).
 function Chip({ texto, ativo, aoTocar }) {
   return (
     <Pressable onPress={aoTocar} accessibilityRole="button" accessibilityState={{ selected: ativo }}
@@ -43,8 +43,10 @@ function CartaoEmpresa({ e, telefoneLiberado }) {
       <View style={estilos.botoes}>
         <Botao tipo="contorno" titulo="Ver no mapa" aoTocar={() => Linking.openURL(urlDoMapa(e))} />
         {e.site ? <Botao tipo="contorno" titulo="Abrir o site" aoTocar={() => Linking.openURL(e.site)} /> : null}
-        {e.telefone ? <Botao titulo={`Ligar · ${e.telefoneBR}`} aoTocar={() => Linking.openURL(`tel:${e.telefone}`)} /> : null}
-        {!e.telefone && e.temTelefone && !telefoneLiberado ? <Botao tipo="link" titulo="Ver o telefone (plano Básico)" aoTocar={() => router.push('/planos')} /> : null}
+        {e.whatsapp ? <Botao titulo="Chamar no WhatsApp" aoTocar={() => Linking.openURL(`https://wa.me/${e.whatsapp}`)} /> : null}
+        {e.email ? <Botao tipo={e.whatsapp ? 'contorno' : undefined} titulo="Enviar e-mail" aoTocar={() => Linking.openURL(`mailto:${e.email}`)} /> : null}
+        {e.telefone && !e.whatsapp ? <Text style={estilos.texto}>Telefone: {e.telefoneBR}</Text> : null}
+        {!telefoneLiberado && e.temContato ? <Botao tipo="link" titulo="Ver o contato (plano Básico)" aoTocar={() => router.push('/planos')} /> : null}
       </View>
     </View>
   );
@@ -80,7 +82,7 @@ export default function Guia() {
       {dados?.itens.length === 0 && !carregando && <Texto centro>{q || tipo ? 'Nada encontrado com esse filtro.' : 'O guia ainda não tem empresas cadastradas.'}</Texto>}
       {dados?.itens.some((e) => Number.isFinite(e.lat)) && <MapaGuia itens={dados.itens} />}
       {dados?.itens.map((e) => <CartaoEmpresa key={e.id} e={e} telefoneLiberado={dados.telefoneLiberado} />)}
-      {dados?.itens.length > 0 && <Texto suave centro>Empresas encontradas na região pela AGROVINC, a partir de informações públicas. Dados do OpenStreetMap (© colaboradores). Antes de fechar negócio, confirme os detalhes direto com a empresa. Telefone das empresas aparece no plano Básico.</Texto>}
+      {dados?.itens.length > 0 && <Texto suave centro>Empresas encontradas na região pela AGROVINC, a partir de informações públicas. Dados do OpenStreetMap (© colaboradores). Antes de fechar negócio, confirme os detalhes direto com a empresa. O contato das empresas (WhatsApp ou e-mail) aparece no plano Básico.</Texto>}
       </ExigePerfil>
     </Tela>
   );
