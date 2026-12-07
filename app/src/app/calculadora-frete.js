@@ -9,6 +9,26 @@ import { calcularFrete, reais, percentual, numeroBR } from '../lib/calculoFrete'
 import { cor, fonte, raio, sombra } from '../tema';
 
 const VAZIO = { precoCombustivel: '', consumo: '', distancia: '', margem: '', manutencao: '', pneus: '', pedagios: '', outros: '' };
+/**
+ * A vírgula é automática. Se a pessoa digitar a vírgula (ou ponto), vale o que ela digitou.
+ * Se só digitar números, o app acha onde ela vai pelo valor que faz sentido: no combustível "630" vira 6,30 e "1010" vira 10,10;
+ * no consumo "25" vira 2,5. "limite" é o maior valor possível do campo; sem limite, só números inteiros.
+ */
+function ajustar(texto, limite) {
+  const t = String(texto ?? '').replace(/\./g, ',').replace(/[^0-9,]/g, '');
+  const i = t.indexOf(',');
+  if (i >= 0) {
+    const a = t.slice(0, i).replace(/^0+/, '').slice(0, 9) || '0';
+    return `${a},${t.slice(i + 1).replace(/,/g, '').slice(0, 2)}`;
+  }
+  const d = t.replace(/^0+/, '').slice(0, 9);
+  if (!limite || d.length <= 1) return d;
+  for (let k = Math.min(2, d.length); k >= 1; k--) {
+    if (Number(d.slice(0, k)) <= limite) return d.length > k ? `${d.slice(0, k)},${d.slice(k, k + 2)}` : d;
+  }
+  return d;
+}
+const LIMITE = { precoCombustivel: 30, consumo: 20 };
 const ROTULO_CUSTO = { combustivel: 'Combustível', manutencao: 'Manutenção', pneus: 'Pneus', pedagios: 'Pedágios', outros: 'Outros custos' };
 
 function Linha({ rotulo, valor, forte, negativo, destaque }) {
@@ -30,7 +50,7 @@ export default function CalculadoraFrete() {
   useEffect(() => {
     api('/me').then((r) => setLiberada(Boolean(r.calculadoraFrete))).catch(async (e) => { if (!(await tratarErroDeAcesso(e))) setErroAcesso(e.message); });
   }, []);
-  const mudar = (campo) => (v) => { setC((x) => ({ ...x, [campo]: v })); setTocou((t) => ({ ...t, [campo]: true })); };
+  const mudar = (campo) => (v) => { setC((x) => ({ ...x, [campo]: ajustar(v, LIMITE[campo]) })); setTocou((t) => ({ ...t, [campo]: true })); };
   const r = useMemo(() => calcularFrete(c), [c]);
   const erro = (campo) => (tocou[campo] ? r.erros?.[campo] : undefined);
   const estado = (campo) => (erro(campo) ? 'erro' : undefined);
@@ -67,8 +87,8 @@ export default function CalculadoraFrete() {
       </View>
 
       <View style={estilos.cartao}>
-        <Text style={estilos.titulo}>Outros custos da viagem (R$)</Text>
-        <Texto suave style={{ fontSize: 12 }}>Opcional. O que ficar em branco conta como R$ 0,00.</Texto>
+        <Text style={estilos.titulo}>Outros custos da viagem (opcional)</Text>
+        <Texto suave style={{ fontSize: 12 }}>Valores em reais. O que ficar em branco conta como R$ 0,00.</Texto>
         <Campo rotulo="Manutenção" placeholder="R$ 0,00" keyboardType="decimal-pad" value={c.manutencao} onChangeText={mudar('manutencao')} erro={erro('manutencao')} estado={estado('manutencao')} style={estilos.campoGrande} />
         <Campo rotulo="Pneus" placeholder="R$ 0,00" keyboardType="decimal-pad" value={c.pneus} onChangeText={mudar('pneus')} erro={erro('pneus')} estado={estado('pneus')} style={estilos.campoGrande} />
         <Campo rotulo="Pedágios" placeholder="R$ 0,00" keyboardType="decimal-pad" value={c.pedagios} onChangeText={mudar('pedagios')} erro={erro('pedagios')} estado={estado('pedagios')} style={estilos.campoGrande} />
@@ -120,8 +140,8 @@ export default function CalculadoraFrete() {
       </>)}
 
       <View style={{ gap: 8 }}>
-        <Botao tipo="contorno" titulo="Novo cálculo (mantém combustível e consumo)" aoTocar={novoCalculo} />
-        <Botao tipo="link" titulo="Limpar todos os campos" aoTocar={limpar} />
+        <Botao tipo="contorno" titulo="Calcular outra viagem" aoTocar={novoCalculo} />
+        <Botao tipo="link" titulo="Apagar tudo e começar de novo" aoTocar={limpar} />
       </View>
     </Tela>
   );
