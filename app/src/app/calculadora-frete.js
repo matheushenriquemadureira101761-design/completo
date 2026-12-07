@@ -12,7 +12,7 @@ const VAZIO = { precoCombustivel: '', consumo: '', distancia: '', margem: '', ma
 /**
  * A vírgula é automática. Se a pessoa digitar a vírgula (ou ponto), vale o que ela digitou.
  * Se só digitar números, o app acha onde ela vai pelo valor que faz sentido: no combustível "630" vira 6,30 e "1010" vira 10,10;
- * no consumo "25" vira 2,5. "limite" é o maior valor possível do campo; sem limite, só números inteiros.
+ * o consumo não muda (a pessoa digita 14, 15 ou 2,5). "limite" é o maior valor possível do campo; sem limite, só números inteiros.
  */
 function ajustar(texto, limite) {
   const t = String(texto ?? '').replace(/\./g, ',').replace(/[^0-9,]/g, '');
@@ -28,7 +28,7 @@ function ajustar(texto, limite) {
   }
   return d;
 }
-const LIMITE = { precoCombustivel: 30, consumo: 20 };
+const LIMITE = { precoCombustivel: 30 }; // só o combustível ganha vírgula automática; o consumo a pessoa digita como é (14, 15, 2,5)
 const ROTULO_CUSTO = { combustivel: 'Combustível', manutencao: 'Manutenção', pneus: 'Pneus', pedagios: 'Pedágios', outros: 'Outros custos' };
 
 function Linha({ rotulo, valor, forte, negativo, destaque }) {
