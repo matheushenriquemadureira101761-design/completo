@@ -128,16 +128,39 @@ export default function Inicio() {
           </Pressable>
         )}
 
-        <Pressable accessibilityRole="button" accessibilityLabel="Guia da região. Encontre empresas e prestadores perto de você" onPress={() => router.push('/guia')} style={({ pressed }) => [estilos.guiaGrande, pressed && { opacity: 0.92 }]}>
-          <View style={estilos.guiaIcone}><Icone nome="servicos" cor={cor.dourado} t={30} /></View>
-          <View style={{ flex: 1 }}>
-            <Text style={estilos.guiaTitulo}>Guia da região</Text>
-            <Text style={estilos.guiaSub}>Ache empresas e prestadores perto de você: oficina, drone, avião agrícola, guincho, frete e mais.</Text>
-            <Text style={estilos.guiaChamada}>Abrir o guia ›</Text>
-          </View>
-        </Pressable>
+        {/* Quem só oferece: primeiro o que mais usa (Na Estrada / publicar rota, cargas gerais e agronegócio); o Guia vem depois. Quem só precisa não vê o Guia nem a calculadora. */}
+        {oferece && !precisa && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Na Estrada. Publique sua rota" onPress={() => router.push('/estrada')} style={({ pressed }) => [estilos.guiaGrande, pressed && { opacity: 0.92 }]}>
+            <View style={estilos.guiaIcone}><Icone nome="rota" cor={cor.dourado} t={30} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={estilos.guiaTitulo}>Na Estrada</Text>
+              <Text style={estilos.guiaSub}>Avise por onde você vai passar e ache carga para a viagem e para o retorno.</Text>
+              <Text style={estilos.guiaChamada}>Publicar minha rota ›</Text>
+            </View>
+          </Pressable>
+        )}
+        {oferece && precisa && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Guia da região. Encontre empresas e prestadores perto de você" onPress={() => router.push('/guia')} style={({ pressed }) => [estilos.guiaGrande, pressed && { opacity: 0.92 }]}>
+            <View style={estilos.guiaIcone}><Icone nome="servicos" cor={cor.dourado} t={30} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={estilos.guiaTitulo}>Guia da região</Text>
+              <Text style={estilos.guiaSub}>Ache empresas e prestadores perto de você: oficina, drone, avião agrícola, guincho, frete e mais.</Text>
+              <Text style={estilos.guiaChamada}>Abrir o guia ›</Text>
+            </View>
+          </Pressable>
+        )}
 
-        <View style={estilos.segmentos}>
+        {oferece && !precisa && (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/oportunidades')} style={({ pressed }) => [estilos.precisoCard, pressed && { opacity: 0.9 }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={estilos.precisoTitulo}>Pedidos de clientes</Text>
+              <Text style={estilos.precisoSub}>Cargas, máquinas e serviços que clientes perto de você estão pedindo.</Text>
+            </View>
+            <Text style={estilos.precisoSeta}>›</Text>
+          </Pressable>
+        )}
+
+        {precisa && <View style={estilos.segmentos}>
           {SEGMENTOS.filter((s) => s.valor !== 'tudo').map((s) => (
             <Pressable key={s.valor} accessibilityRole="button" accessibilityLabel={`${s.nome}. ${s.resumo}`}
               onPress={() => router.push({ pathname: '/(abas)/buscar', params: { segmento: s.valor } })}
@@ -147,7 +170,18 @@ export default function Inicio() {
               <Text style={estilos.segmentoResumo} numberOfLines={2}>{s.resumo}</Text>
             </Pressable>
           ))}
-        </View>
+        </View>}
+
+        {oferece && !precisa && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Guia da região. Encontre empresas e prestadores perto de você" onPress={() => router.push('/guia')} style={({ pressed }) => [estilos.guiaGrande, pressed && { opacity: 0.92 }]}>
+            <View style={estilos.guiaIcone}><Icone nome="servicos" cor={cor.dourado} t={30} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={estilos.guiaTitulo}>Guia da região</Text>
+              <Text style={estilos.guiaSub}>Ache empresas e prestadores perto de você: oficina, drone, avião agrícola, guincho, frete e mais.</Text>
+              <Text style={estilos.guiaChamada}>Abrir o guia ›</Text>
+            </View>
+          </Pressable>
+        )}
 
         {precisa && <Pressable accessibilityRole="button" onPress={() => router.push('/preciso')} style={({ pressed }) => [estilos.precisoCard, pressed && { opacity: 0.9 }]}>
           <View style={{ flex: 1 }}>
@@ -158,10 +192,10 @@ export default function Inicio() {
         </Pressable>}
 
         <View style={estilos.atalhos}>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/estrada')} style={({ pressed }) => [estilos.atalho, pressed && { opacity: 0.85 }]}>
+          {precisa && <Pressable accessibilityRole="button" onPress={() => router.push('/estrada')} style={({ pressed }) => [estilos.atalho, pressed && { opacity: 0.85 }]}>
             <Icone nome="rota" cor={cor.verde} t={20} />
             <View style={{ flex: 1 }}><Text style={estilos.atalhoTexto}>Na Estrada</Text><Text style={estilos.atalhoSub}>{oferece ? 'Publique sua rota' : 'Avisos de motoristas'}</Text></View>
-          </Pressable>
+          </Pressable>}
           {precisa && <Pressable accessibilityRole="button" onPress={() => router.push('/cargas')} style={({ pressed }) => [estilos.atalho, pressed && { opacity: 0.85 }]}>
             <Icone nome="fretes" cor={cor.verde} t={20} />
             <View style={{ flex: 1 }}><Text style={estilos.atalhoTexto}>Minhas cargas</Text><Text style={estilos.atalhoSub}>Receba ofertas</Text></View>

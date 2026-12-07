@@ -12,13 +12,13 @@ const PASSOS = {
     { titulo: 'Cadastre seu veículo ou serviço', texto: 'Conte qual caminhão, máquina ou serviço você tem. Só precisa fazer uma vez.', botao: 'Cadastrar veículo', ir: '/veiculo/novo' },
     { titulo: 'Avise por onde vai passar', texto: 'Se você é motorista, publique sua rota. Quem tem carga na sua direção vai te achar.', botao: 'Publicar minha rota', ir: '/estrada' },
     { titulo: 'Anuncie o que você oferece', texto: 'Faça um anúncio com fotos e preço. Aparece para quem procura na sua região.', botao: 'Fazer um anúncio', ir: '/(abas)/anunciar' },
+    { titulo: 'Consulte o Guia da região', texto: 'Oficinas, drones, guincho e outras empresas perto de você.', botao: 'Abrir o guia', ir: '/guia' },
     { titulo: 'Veja quem precisa de você', texto: 'Pedidos de clientes perto de você. Responda com um valor.', botao: 'Ver pedidos por perto', ir: '/oportunidades' },
   ],
   precisa: [
     { titulo: 'Diga o que você precisa', texto: 'Escreva o que quer: colheitadeira, frete, mecânico. Quem tem responde com um valor.', botao: 'Fazer meu pedido', ir: '/preciso' },
     { titulo: 'Procure perto de você', texto: 'Veja anúncios de máquinas, fretes e serviços na sua região.', botao: 'Procurar agora', ir: '/(abas)/buscar' },
     { titulo: 'Peça aviso de motorista', texto: 'Escolha sua cidade e receba aviso quando um motorista for passar por perto.', botao: 'Criar um aviso', ir: '/estrada' },
-    { titulo: 'Consulte o Guia da região', texto: 'Oficinas, drones, guincho e outras empresas perto de você, com telefone.', botao: 'Abrir o guia', ir: '/guia' },
   ],
 };
 const COMUM = [

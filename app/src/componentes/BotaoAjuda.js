@@ -11,6 +11,7 @@ import { cor, fonte, raio } from '../tema';
 // Botão pequeno de ajuda no cabeçalho (no alto da tela, onde se toca menos sem querer).
 // Abre uma lista de "Quero..." para a pessoa se achar, e a opção de ver o passo a passo de novo.
 const DO_OFERECE = [
+  { texto: 'Quero achar uma empresa perto de mim', ir: '/guia' },
   { texto: 'Quero publicar minha rota', ir: '/estrada' },
   { texto: 'Quero cadastrar meu veículo', ir: '/veiculo/novo' },
   { texto: 'Quero fazer um anúncio', ir: '/anunciar' },
@@ -20,7 +21,6 @@ const DO_PRECISA = [
   { texto: 'Quero pedir um frete, máquina ou serviço', ir: '/preciso' },
   { texto: 'Quero ser avisado quando passar um motorista', ir: '/estrada' },
   { texto: 'Quero procurar um anúncio', ir: '/buscar' },
-  { texto: 'Quero achar uma empresa perto de mim', ir: '/guia' },
 ];
 const COMUM = [
   { texto: 'Quero ver minhas conversas', ir: '/conversas' },

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import Tela from '../componentes/Tela';
 import MapaGuia from '../componentes/MapaGuia';
 import { Botao, Campo, Mensagem, Texto } from '../componentes/ui';
+import ExigePerfil, { usePerfil } from '../componentes/ExigePerfil';
 import { api } from '../servicos/api';
 import { cor, fonte, raio, sombra } from '../tema';
 
@@ -50,6 +51,7 @@ function CartaoEmpresa({ e, telefoneLiberado }) {
 }
 
 export default function Guia() {
+  const perfil = usePerfil();
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState(null);
   const [tipo, setTipo] = useState('');
@@ -64,6 +66,7 @@ export default function Guia() {
 
   return (
     <Tela compacto titulo="Guia da região" subtitulo="Empresas e serviços do campo perto de você">
+      <ExigePerfil lado="oferece" perfil={perfil} sair>
       <Botao tipo="link" titulo="Voltar" aoTocar={() => router.back()} />
       <Campo value={q} onChangeText={setQ} placeholder="Buscar: oficina, drone, avião, guincho…" accessibilityLabel="Buscar no guia" returnKeyType="search" />
       {dados && (
@@ -78,6 +81,7 @@ export default function Guia() {
       {dados?.itens.some((e) => Number.isFinite(e.lat)) && <MapaGuia itens={dados.itens} />}
       {dados?.itens.map((e) => <CartaoEmpresa key={e.id} e={e} telefoneLiberado={dados.telefoneLiberado} />)}
       {dados?.itens.length > 0 && <Texto suave centro>Empresas encontradas na região pela AGROVINC, a partir de informações públicas. Dados do OpenStreetMap (© colaboradores). Antes de fechar negócio, confirme os detalhes direto com a empresa. Telefone das empresas aparece no plano Básico.</Texto>}
+      </ExigePerfil>
     </Tela>
   );
 }

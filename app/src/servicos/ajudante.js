@@ -39,12 +39,12 @@ const DO_OFERECE = [
   { onde: '/inicio', texto: 'Aqui é a tela inicial. Para mostrar por onde você vai passar, abra "Na Estrada".', botao: 'Me leve até lá' },
   { onde: '/estrada', texto: 'Primeiro cadastre o seu veículo. Depois escolha de onde sai, para onde vai e o dia, e toque em "Publicar rota".', botao: 'Próximo' },
   { onde: '/anunciar', texto: 'Aqui você faz um anúncio do que oferece, com fotos e preço. Quem procura na sua região vai ver.', botao: 'Próximo' },
+  { onde: '/guia', texto: 'No Guia da região você acha oficinas, drones, guincho e outras empresas perto de você.', botao: 'Próximo' },
   { onde: '/oportunidades', texto: 'Aqui aparecem os pedidos de clientes perto de você. Toque em um para responder com um valor.', botao: 'Próximo' },
 ];
 const DO_PRECISA = [
   { onde: '/inicio', texto: 'Para pedir o que você precisa, toque em "Preciso de uma máquina ou serviço".', botao: 'Me leve até lá', ir: '/preciso' },
   { onde: '/preciso', texto: 'Escreva o que você precisa e publique. Quem tem vai responder com um valor.', botao: 'Próximo' },
-  { onde: '/guia', texto: 'No Guia da região você acha oficinas, drones, guincho e outras empresas perto de você, com telefone.', botao: 'Próximo' },
   { onde: '/estrada', texto: 'Aqui você cria um aviso: quando um motorista publicar uma rota perto de você, o app te avisa.', botao: 'Próximo' },
 ];
 
