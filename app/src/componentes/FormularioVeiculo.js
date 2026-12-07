@@ -15,6 +15,15 @@ import { CampoData, CalendarioVarios } from './Calendario';
 import { cor, fonte, raio } from '../tema';
 
 const SEGMENTOS = { cargas_gerais: 'Cargas Gerais', agronegocio: 'Agronegócio' };
+// Primeiro a pessoa diz o que é o veículo; só depois, se precisar, o tipo exato. Moto e carro levam carga com carretinha.
+const GRUPOS = [
+  { id: 'moto', nome: 'Moto', tipos: ['moto'] },
+  { id: 'carro', nome: 'Carro', tipos: ['carretinha'] },
+  { id: 'utilitario', nome: 'Utilitário, picape ou van', tipos: ['utilitario'] },
+  { id: 'caminhao', nome: 'Caminhão', tipos: ['bau', 'carroceria', 'cacamba', 'graneleiro', 'boiadeiro', 'tanque'] },
+  { id: 'carreta', nome: 'Carreta, bitrem e outros', tipos: ['sider', 'prancha', 'bitrem', 'rodotrem'] },
+];
+const grupoDoTipo = (t) => GRUPOS.find((g) => g.tipos.includes(t))?.id ?? null;
 const CHAVE = { capacidade: 'capacidadeKg', comprimento: 'comprimentoM', largura: 'larguraM', altura: 'alturaM' };
 
 function Opcao({ ativo, titulo, aoTocar, papel = 'checkbox' }) {
@@ -30,6 +39,10 @@ function Opcao({ ativo, titulo, aoTocar, papel = 'checkbox' }) {
 export default function FormularioVeiculo({ veiculoId = null }) {
   const editando = Boolean(veiculoId);
   const [tipo, setTipo] = useState(null);
+  const [grupo, setGrupo] = useState(null);
+  const [eixos, setEixos] = useState(null);
+  const [maisMedidas, setMaisMedidas] = useState(false);
+  const [maisAgenda, setMaisAgenda] = useState(false);
   const [marcaModelo, setMarcaModelo] = useState('');
   const [medidas, setMedidas] = useState({ capacidadeKg: '', comprimentoM: '', larguraM: '', alturaM: '' });
   const [cargas, setCargas] = useState([]);
@@ -52,7 +65,7 @@ export default function FormularioVeiculo({ veiculoId = null }) {
       if (!vivo) return;
       const v = itens.find((x) => String(x.id) === String(veiculoId));
       if (!v) { setErro('Veículo não encontrado.'); return; }
-      setTipo(v.tipo); setMarcaModelo(v.marcaModelo); setCargas(v.cargas); setSegmentos(v.segmentos);
+      setTipo(v.tipo); setGrupo(grupoDoTipo(v.tipo)); setEixos(v.eixos ?? null); setMarcaModelo(v.marcaModelo); setCargas(v.cargas); setSegmentos(v.segmentos);
       setMedidas({ capacidadeKg: v.capacidadeKg ?? '', comprimentoM: v.comprimentoM ?? '', larguraM: v.larguraM ?? '', alturaM: v.alturaM ?? '' });
       setLivreDesde(v.disponivelEm); setOcupados(v.indisponiveis ?? []);
       setFotos((v.fotos ?? []).map((f) => ({ id: f.id, uri: urlCompleta(f.url) })));
@@ -65,14 +78,14 @@ export default function FormularioVeiculo({ veiculoId = null }) {
 
   function escolherTipo(novo) {
     if (novo === tipo) return;
-    setTipo(novo);
+    setTipo(novo); setEixos(null);
     setCargas(TIPOS_VEICULO[novo].cargas); // começa com o que esse tipo normalmente leva; a pessoa tira o que não faz
     setSegmentos(TIPOS_VEICULO[novo].segmentos.length === 1 ? TIPOS_VEICULO[novo].segmentos : []);
   }
   const alternar = (lista, set, v) => set(lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v]);
 
   // A mesma regra do servidor, rodando aqui: a pessoa vê o problema antes de enviar.
-  const entrada = { tipo, marcaModelo, ...medidas, cargas, segmentosEscolhidos: segmentos };
+  const entrada = { tipo, marcaModelo, eixos, ...medidas, cargas, segmentosEscolhidos: segmentos };
   const conferido = validarVeiculo(entrada);
 
   async function escolherFoto(origem) {
@@ -125,20 +138,42 @@ export default function FormularioVeiculo({ veiculoId = null }) {
       <Botao tipo="link" titulo="Voltar sem salvar" aoTocar={() => router.back()} />
       {!carregado ? (erro ? <Mensagem>{erro}</Mensagem> : <ActivityIndicator color={cor.dourado} />) : (<>
         <View style={{ gap: 8 }}>
-          <Rotulo>Que tipo de veículo é?</Rotulo>
+          <Rotulo>Qual é o seu veículo?</Rotulo>
           <View style={estilos.linha}>
-            {Object.entries(TIPOS_VEICULO).map(([id, x]) => <Opcao key={id} papel="radio" ativo={tipo === id} titulo={x.nome} aoTocar={() => escolherTipo(id)} />)}
+            {GRUPOS.map((g) => <Opcao key={g.id} papel="radio" ativo={grupo === g.id} titulo={g.nome} aoTocar={() => { setGrupo(g.id); if (g.tipos.length === 1) escolherTipo(g.tipos[0]); else if (!g.tipos.includes(tipo)) { setTipo(null); setEixos(null); } }} />)}
           </View>
+          {GRUPOS.find((g) => g.id === grupo)?.tipos.length > 1 && (<>
+            <Rotulo>Que tipo?</Rotulo>
+            <View style={estilos.linha}>
+              {GRUPOS.find((g) => g.id === grupo).tipos.map((id) => <Opcao key={id} papel="radio" ativo={tipo === id} titulo={TIPOS_VEICULO[id].nome} aoTocar={() => escolherTipo(id)} />)}
+            </View>
+          </>)}
+          {(grupo === 'moto' || grupo === 'carro') && <Text style={estilos.ajuda}>Moto e carro levam carga com carretinha. Informe os dados da carretinha.</Text>}
           {erroDe('tipo') && <Mensagem>{erroDe('tipo')}</Mensagem>}
         </View>
 
         {t && (<>
-          <Campo rotulo="Marca e modelo" placeholder="Ex.: Mercedes-Benz Atego 2426" value={marcaModelo} onChangeText={setMarcaModelo} maxLength={60} erro={erroDe('marcaModelo')} />
-          {t.campos.map((c) => (
-            <Campo key={c} rotulo={`${CAMPOS[c].nome} (${CAMPOS[c].unidade})${c === 'capacidade' ? '' : ' — opcional'}`} keyboardType="numeric"
+          <Campo rotulo="Marca e modelo" placeholder={grupo === 'moto' ? 'Ex.: Honda CG 160' : grupo === 'carro' ? 'Ex.: Fiat Strada com carretinha' : 'Ex.: Mercedes-Benz Atego 2426'} value={marcaModelo} onChangeText={setMarcaModelo} maxLength={60} erro={erroDe('marcaModelo')} />
+          {t.campos.filter((c) => c === 'capacidade').map((c) => (
+            <Campo key={c} rotulo={`${t.rotuloCapacidade ?? CAMPOS[c].nome} (${CAMPOS[c].unidade})`} keyboardType="numeric"
               value={String(medidas[CHAVE[c]] ?? '')} onChangeText={(v) => setMedidas((m) => ({ ...m, [CHAVE[c]]: v }))} erro={erroDe(CHAVE[c])}
               placeholder={c === 'capacidade' ? `Entre ${t.capacidadeKg[0].toLocaleString('pt-BR')} e ${t.capacidadeKg[1].toLocaleString('pt-BR')}` : undefined} />
           ))}
+
+          {t.eixos && (
+            <View style={{ gap: 8 }}>
+              <Rotulo>Quantos eixos? (opcional)</Rotulo>
+              <View style={estilos.linha}>{t.eixos.map((n) => <Opcao key={n} papel="radio" ativo={eixos === n} titulo={String(n)} aoTocar={() => setEixos(eixos === n ? null : n)} />)}</View>
+            </View>
+          )}
+          {t.campos.some((c) => c !== 'capacidade') && (
+            <View style={{ gap: 10 }}>
+              <Pressable onPress={() => setMaisMedidas((m) => !m)} accessibilityRole="button" style={estilos.opcao}><Text style={{ fontFamily: fonte.media, fontSize: 14, color: cor.textoSuave }}>{maisMedidas ? 'Esconder medidas' : 'Informar medidas (opcional)'}</Text></Pressable>
+              {maisMedidas && t.campos.filter((c) => c !== 'capacidade').map((c) => (
+                <Campo key={c} rotulo={`${CAMPOS[c].nome} (${CAMPOS[c].unidade})`} keyboardType="numeric" value={String(medidas[CHAVE[c]] ?? '')} onChangeText={(v) => setMedidas((m) => ({ ...m, [CHAVE[c]]: v }))} erro={erroDe(CHAVE[c])} />
+              ))}
+            </View>
+          )}
 
           <View style={{ gap: 8 }}>
             <Rotulo>Que cargas ele aceita?</Rotulo>
@@ -178,13 +213,14 @@ export default function FormularioVeiculo({ veiculoId = null }) {
             </ScrollView>
           </View>
 
-          <View style={{ gap: 10 }}>
+          <Pressable onPress={() => setMaisAgenda((m) => !m)} accessibilityRole="button" style={estilos.opcao}><Text style={{ fontFamily: fonte.media, fontSize: 14, color: cor.textoSuave }}>{maisAgenda ? 'Esconder agenda' : 'Agenda do veículo (opcional)'}</Text></Pressable>
+          {maisAgenda && <View style={{ gap: 10 }}>
             <CampoData rotulo="Livre a partir de" valor={livreDesde} aoMudar={setLivreDesde} vazio="Livre agora" ajuda="Deixe como está se o veículo já está livre." />
             {livreDesde ? <Pressable onPress={() => setLivreDesde(null)} accessibilityRole="button" style={estilos.opcao}><Text style={{ fontFamily: fonte.media, fontSize: 13, color: cor.textoSuave }}>Voltar para "Livre agora"</Text></Pressable> : null}
             <Rotulo>Dias em que já está ocupado</Rotulo>
             <CalendarioVarios valores={ocupados} aoMudar={setOcupados} />
             <Text style={estilos.ajuda}>{ocupados.length ? `${ocupados.length} dia(s) marcado(s). Toque de novo para desmarcar.` : 'Toque nos dias em que o veículo não pode trabalhar.'} A agenda é só deste veículo.</Text>
-          </View>
+          </View>}
         </>)}
 
         {erro && <Mensagem>{erro}</Mensagem>}

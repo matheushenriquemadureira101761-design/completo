@@ -23,44 +23,56 @@ export const CARGAS = {
  * `segmentos` com mais de um item = dúvida: o dono precisa confirmar em quais atua (o sistema não adivinha).
  */
 export const TIPOS_VEICULO = {
+  moto: {
+    nome: 'Moto com carretinha', segmentos: ['cargas_gerais'], cargas: ['encomendas', 'moveis'], rotuloCapacidade: 'Quanto a carretinha carrega',
+    campos: ['capacidade', 'comprimento'], capacidadeKg: [50, 400],
+  },
   carretinha: {
-    nome: 'Carretinha', segmentos: ['cargas_gerais'], cargas: ['moveis', 'eletrodomesticos', 'mudancas', 'material_construcao', 'encomendas'],
+    nome: 'Carro com carretinha', rotuloCapacidade: 'Quanto a carretinha carrega', segmentos: ['cargas_gerais'], cargas: ['moveis', 'eletrodomesticos', 'mudancas', 'material_construcao', 'encomendas'],
     campos: ['capacidade', 'comprimento', 'largura'], capacidadeKg: [100, 1500],
   },
   utilitario: {
-    nome: 'Utilitário ou picape', segmentos: ['cargas_gerais'], cargas: ['moveis', 'eletrodomesticos', 'mudancas', 'material_construcao', 'encomendas'],
+    nome: 'Utilitário, picape ou van', segmentos: ['cargas_gerais'], cargas: ['moveis', 'eletrodomesticos', 'mudancas', 'material_construcao', 'encomendas'],
     campos: ['capacidade', 'comprimento'], capacidadeKg: [100, 1500],
   },
   bau: {
-    nome: 'Caminhão baú', segmentos: ['cargas_gerais'], cargas: ['moveis', 'eletrodomesticos', 'mudancas', 'encomendas'],
+    nome: 'Caminhão baú', eixos: [2, 3, 4], segmentos: ['cargas_gerais'], cargas: ['moveis', 'eletrodomesticos', 'mudancas', 'encomendas'],
     campos: ['capacidade', 'comprimento', 'altura'], capacidadeKg: [500, 40000],
   },
   sider: {
-    nome: 'Carreta sider', segmentos: ['cargas_gerais', 'agronegocio'], cargas: ['moveis', 'eletrodomesticos', 'encomendas', 'material_construcao', 'insumos'],
+    nome: 'Carreta sider', eixos: [3, 4, 5, 6], segmentos: ['cargas_gerais', 'agronegocio'], cargas: ['moveis', 'eletrodomesticos', 'encomendas', 'material_construcao', 'insumos'],
     campos: ['capacidade', 'comprimento'], capacidadeKg: [5000, 50000],
   },
   carroceria: {
-    nome: 'Caminhão carroceria aberta', segmentos: ['cargas_gerais', 'agronegocio'], cargas: ['moveis', 'mudancas', 'material_construcao', 'insumos', 'maquinas'],
+    nome: 'Caminhão carroceria aberta', eixos: [2, 3, 4], segmentos: ['cargas_gerais', 'agronegocio'], cargas: ['moveis', 'mudancas', 'material_construcao', 'insumos', 'maquinas'],
     campos: ['capacidade', 'comprimento'], capacidadeKg: [1000, 40000],
   },
   cacamba: {
-    nome: 'Caçamba basculante', segmentos: ['cargas_gerais', 'agronegocio'], cargas: ['material_construcao', 'insumos'],
+    nome: 'Caçamba basculante', eixos: [2, 3, 4], segmentos: ['cargas_gerais', 'agronegocio'], cargas: ['material_construcao', 'insumos'],
     campos: ['capacidade'], capacidadeKg: [3000, 40000],
   },
   graneleiro: {
-    nome: 'Caminhão ou carreta graneleira', segmentos: ['agronegocio'], cargas: ['graos', 'insumos'],
+    nome: 'Caminhão ou carreta graneleira', eixos: [2, 3, 5, 6], segmentos: ['agronegocio'], cargas: ['graos', 'insumos'],
     campos: ['capacidade', 'comprimento'], capacidadeKg: [5000, 60000],
   },
+  bitrem: {
+    nome: 'Bitrem', eixos: [7, 9], segmentos: ['agronegocio'], cargas: ['graos', 'insumos'],
+    campos: ['capacidade'], capacidadeKg: [30000, 60000],
+  },
+  rodotrem: {
+    nome: 'Rodotrem', eixos: [9, 11], segmentos: ['agronegocio'], cargas: ['graos', 'insumos'],
+    campos: ['capacidade'], capacidadeKg: [40000, 80000],
+  },
   prancha: {
-    nome: 'Prancha', segmentos: ['agronegocio'], cargas: ['maquinas'],
+    nome: 'Prancha', eixos: [3, 4, 5, 6, 7, 9], segmentos: ['agronegocio'], cargas: ['maquinas'],
     campos: ['capacidade', 'comprimento', 'largura', 'altura'], capacidadeKg: [3000, 80000],
   },
   boiadeiro: {
-    nome: 'Boiadeiro', segmentos: ['agronegocio'], cargas: ['animais'],
+    nome: 'Boiadeiro', eixos: [2, 3, 5, 6], segmentos: ['agronegocio'], cargas: ['animais'],
     campos: ['capacidade', 'comprimento'], capacidadeKg: [3000, 40000],
   },
   tanque: {
-    nome: 'Caminhão-tanque', segmentos: ['agronegocio'], cargas: ['liquidos'],
+    nome: 'Caminhão-tanque', eixos: [2, 3, 5, 6], segmentos: ['agronegocio'], cargas: ['liquidos'],
     campos: ['capacidade'], capacidadeKg: [3000, 50000],
   },
 };
@@ -89,7 +101,14 @@ export function validarVeiculo(entrada) {
   if (marcaModelo.length < 2) return { erro: 'Informe a marca e o modelo. Ex.: Mercedes-Benz Atego 2426.', campo: 'marcaModelo' };
   if (marcaModelo.length > 60) return { erro: 'Marca e modelo podem ter no máximo 60 letras.', campo: 'marcaModelo' };
 
-  const dados = { tipo: entrada.tipo, marcaModelo, capacidadeKg: null, comprimentoM: null, larguraM: null, alturaM: null };
+  const dados = { tipo: entrada.tipo, marcaModelo, capacidadeKg: null, comprimentoM: null, larguraM: null, alturaM: null, eixos: null };
+
+  // Eixos (só caminhões e carretas; opcional).
+  if (tipo.eixos && entrada.eixos != null && entrada.eixos !== '') {
+    const e = Number(entrada.eixos);
+    if (!tipo.eixos.includes(e)) return { erro: `Para ${tipo.nome.toLowerCase()}, escolha o número de eixos da lista.`, campo: 'eixos' };
+    dados.eixos = e;
+  }
 
   // Só os campos que fazem sentido para o tipo escolhido são lidos; o resto é ignorado.
   if (tipo.campos.includes('capacidade')) {

@@ -18,7 +18,7 @@ const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const paraTela = (v) => ({
   id: Number(v.id), tipo: v.tipo, tipoNome: TIPOS_VEICULO[v.tipo]?.nome ?? v.tipo, marcaModelo: v.marca_modelo,
   capacidadeKg: v.capacidade_kg, comprimentoM: v.comprimento_m == null ? null : Number(v.comprimento_m),
-  larguraM: v.largura_m == null ? null : Number(v.largura_m), alturaM: v.altura_m == null ? null : Number(v.altura_m),
+  larguraM: v.largura_m == null ? null : Number(v.largura_m), alturaM: v.altura_m == null ? null : Number(v.altura_m), eixos: v.eixos ?? null,
   cargas: v.cargas, cargasNomes: v.cargas.map((c) => CARGAS[c]?.nome ?? c),
   segmentos: v.segmentos, segmentosNomes: v.segmentos.map((s) => NOMES_SEGMENTO[s]),
   cidade: v.cidade, uf: v.uf, raioKm: v.raio_km, disponivelEm: v.disponivel_em, indisponiveis: v.indisponiveis, status: v.status,
@@ -65,9 +65,9 @@ export async function criarVeiculo(usuario, entrada) {
   const d = r.dados;
   const local = lerLocal(usuario, entrada);
   const { rows } = await consulta(
-    `INSERT INTO veiculos (dono_id, tipo, marca_modelo, capacidade_kg, comprimento_m, largura_m, altura_m, cargas, segmentos, cidade, uf, lat, lng, raio_km)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
-    [usuario.id, d.tipo, d.marcaModelo, d.capacidadeKg, d.comprimentoM, d.larguraM, d.alturaM, d.cargas, d.segmentos, local.cidade, local.uf, local.lat, local.lng, local.raio_km]);
+    `INSERT INTO veiculos (dono_id, tipo, marca_modelo, capacidade_kg, comprimento_m, largura_m, altura_m, cargas, segmentos, cidade, uf, lat, lng, raio_km, eixos)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *`,
+    [usuario.id, d.tipo, d.marcaModelo, d.capacidadeKg, d.comprimentoM, d.larguraM, d.alturaM, d.cargas, d.segmentos, local.cidade, local.uf, local.lat, local.lng, local.raio_km, d.eixos]);
   const tela = paraTela(rows[0]);
   tela.anuncioId = await anuncioDoVeiculo(usuario, rows[0], d, local);
   return tela;
@@ -82,8 +82,9 @@ async function anuncioDoVeiculo(usuario, v, d, local) {
   try {
     const { criarAnuncio } = await import('./anuncios.js');
     const tipoNome = TIPOS_VEICULO[v.tipo]?.nome ?? v.tipo;
+    const eixosTxt = v.eixos ? `${v.eixos} eixos` : '';
     const carga = (d.cargas ?? []).map((c) => CARGAS[c]?.nome).filter(Boolean);
-    const partes = [`${tipoNome}${v.capacidade_kg ? ` com capacidade de ${Number(v.capacidade_kg).toLocaleString('pt-BR')} kg` : ''}.`, carga.length ? `Transporta: ${carga.join(', ').toLowerCase()}.` : ''];
+    const partes = [`${tipoNome}${eixosTxt ? `, ${eixosTxt}` : ''}${v.capacidade_kg ? ` com capacidade de ${Number(v.capacidade_kg).toLocaleString('pt-BR')} kg` : ''}.`, carga.length ? `Transporta: ${carga.join(', ').toLowerCase()}.` : ''];
     const titulo = `${tipoNome} ${v.marca_modelo}`.slice(0, 80);
     const r = await criarAnuncio(usuario, {
       categoria: 'fretes', veiculoId: v.id, titulo, descricao: partes.filter(Boolean).join(' '), caracteristicas: [tipoNome.slice(0, 40)],
@@ -106,7 +107,7 @@ export async function editarVeiculo(usuario, id, entrada) {
   const mudouTipo = entrada.tipo !== undefined && entrada.tipo !== atual.tipo;
   const mesclado = {
     tipo: atual.tipo, marcaModelo: atual.marca_modelo, capacidadeKg: atual.capacidade_kg,
-    comprimentoM: atual.comprimento_m, larguraM: atual.largura_m, alturaM: atual.altura_m,
+    comprimentoM: atual.comprimento_m, larguraM: atual.largura_m, alturaM: atual.altura_m, eixos: mudouTipo ? null : atual.eixos,
     cargas: mudouTipo ? undefined : atual.cargas, segmentosEscolhidos: mudouTipo ? undefined : atual.segmentos,
     ...entrada,
   };
@@ -118,8 +119,8 @@ export async function editarVeiculo(usuario, id, entrada) {
     : { cidade: atual.cidade, uf: atual.uf, lat: atual.lat, lng: atual.lng, raio_km: atual.raio_km };
   const { rows } = await consulta(
     `UPDATE veiculos SET tipo=$2, marca_modelo=$3, capacidade_kg=$4, comprimento_m=$5, largura_m=$6, altura_m=$7, cargas=$8, segmentos=$9,
-       cidade=$10, uf=$11, lat=$12, lng=$13, raio_km=$14, atualizado_em=NOW() WHERE id=$1 RETURNING *`,
-    [id, d.tipo, d.marcaModelo, d.capacidadeKg, d.comprimentoM, d.larguraM, d.alturaM, d.cargas, d.segmentos, local.cidade, local.uf, local.lat, local.lng, local.raio_km]);
+       cidade=$10, uf=$11, lat=$12, lng=$13, raio_km=$14, eixos=$15, atualizado_em=NOW() WHERE id=$1 RETURNING *`,
+    [id, d.tipo, d.marcaModelo, d.capacidadeKg, d.comprimentoM, d.larguraM, d.alturaM, d.cargas, d.segmentos, local.cidade, local.uf, local.lat, local.lng, local.raio_km, d.eixos]);
   // Os anúncios que usam o veículo acompanham a nova classificação.
   const seg = d.segmentos.length > 1 ? 'ambos' : d.segmentos[0];
   await consulta('UPDATE anuncios SET segmento = $2, atualizado_em = NOW() WHERE veiculo_id = $1', [id, seg]);

@@ -84,3 +84,13 @@ test('toda carga usada nos tipos existe no catálogo, e o app tem a mesma cópia
   for (const t of Object.values(TIPOS_VEICULO)) for (const c of t.cargas) assert.ok(CARGAS[c], `carga ${c} sem cadastro`);
   assert.equal(fs.readFileSync('src/lib/veiculos.js', 'utf8'), fs.readFileSync('../app/src/lib/veiculos.js', 'utf8'));
 });
+
+test('moto leva carga com carretinha; caminhão e conjuntos aceitam eixos da lista', () => {
+  const moto = validarVeiculo({ tipo: 'moto', marcaModelo: 'Honda CG 160', capacidadeKg: 200 });
+  assert.deepEqual(moto.dados.segmentos, ['cargas_gerais']);
+  assert.equal(validarVeiculo({ tipo: 'moto', marcaModelo: 'Honda CG 160', capacidadeKg: 900 }).campo, 'capacidadeKg');
+  const bitrem = validarVeiculo({ tipo: 'bitrem', marcaModelo: 'Randon', capacidadeKg: 50000, eixos: 7 });
+  assert.equal(bitrem.dados.eixos, 7);
+  assert.equal(validarVeiculo({ tipo: 'bitrem', marcaModelo: 'Randon', capacidadeKg: 50000, eixos: 3 }).campo, 'eixos');
+  assert.equal(validarVeiculo({ tipo: 'moto', marcaModelo: 'Honda CG 160', capacidadeKg: 200, eixos: 3 }).dados.eixos, null);
+});
