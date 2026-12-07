@@ -12,6 +12,8 @@ import { tratarErroDeAcesso } from '../../servicos/erros';
 import { SEGMENTOS, AJUDA_SEGMENTO, segmentoOuTudo, segmentoParaApi, categoriaDaTela } from '../../servicos/segmentos';
 import { guardarUltimaBusca } from '../../servicos/ultimaBusca';
 import { cor, fonte, raio } from '../../tema';
+import Dica from '../../componentes/Dica';
+import { DICAS_BUSCA } from '../../servicos/dicas';
 
 const rotulo = (c) => `${c.nome} - ${c.uf}`;
 
@@ -58,6 +60,7 @@ export default function Buscar() {
     <View style={{ flex: 1, backgroundColor: cor.fundo, paddingTop: insets.top + 14 }}>
       <View style={{ paddingHorizontal: 18, gap: 12 }}>
         <Text style={{ fontFamily: fonte.titulo, fontSize: 22, color: cor.texto }} accessibilityRole="header">Encontre o que precisa</Text>
+        {DICAS_BUSCA[segmento] ? <Dica id={`busca-${segmento}`} texto={DICAS_BUSCA[segmento]} /> : null}
         <View style={estilos.busca}>
           <Icone nome="buscar" cor={cor.textoApagado} t={18} />
           <TextInput value={texto} onChangeText={setTexto} placeholder={ajuda.placeholder} placeholderTextColor={cor.textoApagado}

@@ -6,9 +6,14 @@ import { StatusBar } from 'expo-status-bar';
 import { cor, fonte } from '../tema';
 import FundoHero from './FundoHero';
 import BotaoAjuda from './BotaoAjuda';
+import Dica from './Dica';
+import { usePerfil } from './ExigePerfil';
+import { DICAS } from '../servicos/dicas';
 
 // Telas "raiz" (abas e entrada): ali não há para onde voltar. Em todas as outras, a seta de voltar aparece sempre, grande e no mesmo lugar.
 const SEM_SETA = ['/', '/inicio', '/buscar', '/anunciar', '/pedidos', '/conta', '/boas-vindas'];
+// Só o Início e as telas de entrada têm a faixa verde grande. Dentro dos módulos o cabeçalho é leve (seta, título e ajuda).
+const COM_FAIXA_VERDE = ['/entrada', '/entrar', '/codigo', '/cadastro-feito', '/escolher-cidade', '/conta-suspensa', '/assinatura-ativa'];
 function voltar() { if (router.canGoBack()) router.back(); else router.replace('/inicio'); }
 
 /**
@@ -19,6 +24,36 @@ export default function Tela({ children, titulo, subtitulo, compacto = false, ro
   const insets = useSafeAreaInsets();
   const caminho = usePathname();
   const seta = !SEM_SETA.includes(caminho);
+  const perfil = usePerfil();
+  const d = DICAS[caminho];
+  const dica = typeof d === 'string' ? d : d ? (perfil.oferece ? d.oferece : d.precisa) : null;
+  const leve = !COM_FAIXA_VERDE.includes(caminho);
+  const corpo = (<>{dica ? <Dica id={caminho + (typeof d === 'string' ? '' : perfil.oferece ? '-o' : '-p')} texto={dica} /> : null}{children}</>);
+  if (leve) {
+    return (
+      <View style={estilos.raiz}>
+        <StatusBar style="dark" />
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <View style={[estilos.topoLeve, { paddingTop: insets.top + 10 }]}>
+            {seta && (
+              <Pressable onPress={voltar} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={8} style={estilos.setaLeve}>
+                <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="#1F2328" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M15 18l-6-6 6-6" /></Svg>
+              </Pressable>
+            )}
+            <View style={{ flex: 1 }}>
+              <Text style={estilos.tituloLeve} numberOfLines={2} accessibilityRole="header">{titulo || 'AGROVINC'}</Text>
+              {subtitulo ? <Text style={estilos.subLeve} numberOfLines={2}>{subtitulo}</Text> : null}
+            </View>
+            <BotaoAjuda estilo={estilos.ajudaLeve} />
+          </View>
+          <ScrollView style={estilos.folha} contentContainerStyle={[estilos.conteudo, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled">
+            {corpo}
+          </ScrollView>
+          {rodape}
+        </KeyboardAvoidingView>
+      </View>
+    );
+  }
   return (
     <View style={estilos.raiz}>
       <StatusBar style="light" />
@@ -47,6 +82,11 @@ export default function Tela({ children, titulo, subtitulo, compacto = false, ro
 }
 
 const estilos = StyleSheet.create({
+  topoLeve: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: cor.folha, borderBottomWidth: 1, borderBottomColor: cor.borda },
+  setaLeve: { width: 44, height: 44, borderRadius: 22, backgroundColor: cor.verdeClaro, alignItems: 'center', justifyContent: 'center' },
+  tituloLeve: { fontFamily: fonte.titulo, fontSize: 21, lineHeight: 26, color: cor.texto },
+  subLeve: { fontFamily: fonte.normal, fontSize: 13, lineHeight: 18, color: cor.textoSuave, marginTop: 1 },
+  ajudaLeve: { backgroundColor: cor.verdeClaro },
   seta: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   raiz: { flex: 1, backgroundColor: cor.fundo },
   topo: { alignItems: 'center', paddingHorizontal: 28, paddingBottom: 26, backgroundColor: cor.dourado, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, overflow: 'hidden' },
