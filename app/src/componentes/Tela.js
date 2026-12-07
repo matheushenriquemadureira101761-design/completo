@@ -68,7 +68,7 @@ export default function Tela({ children, titulo, subtitulo, compacto = false, ro
               <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="#1F2328" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M15 18l-6-6 6-6" /></Svg>
             </Pressable>
           )}
-          <Image source={require('../../assets/logo-abertura.png')} resizeMode="contain" accessibilityLabel="Logo AGROVINC" style={compacto ? { width: 64, height: 46 } : { width: 130, height: 94, marginBottom: 8 }} />
+          <Image source={require('../../assets/logo-sem-frase.png')} resizeMode="contain" accessibilityLabel="Logo AGROVINC" style={compacto ? { width: 64, height: 41 } : { width: 130, height: 84, marginBottom: 8 }} />
           <View style={compacto ? { flex: 1, marginRight: 44 } : { alignItems: 'center' }}>
             <Text style={[estilos.marca, compacto && { fontSize: 20 }]} numberOfLines={2} accessibilityRole="header">{titulo || 'AGROVINC'}</Text>
             {subtitulo !== null && <Text style={[estilos.slogan, !compacto && { textAlign: 'center' }]} numberOfLines={2}>{subtitulo ?? 'Conectando quem faz o Agro acontecer.'}</Text>}

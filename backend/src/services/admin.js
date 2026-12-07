@@ -222,7 +222,7 @@ export async function listarRotasEquipe({ pagina: p } = {}) {
   const total = Number((await consulta(`SELECT COUNT(*) n FROM rotas_estrada WHERE status = 'ativa' AND expira_em >= CURRENT_DATE`)).rows[0].n);
   const { rows } = await consulta(
     `SELECT r.id, r.origem_cidade, r.origem_uf, r.destino_cidade, r.destino_uf, r.saida, r.desvio_km, u.id AS usuario_id, u.nome, v.marca_modelo
-     FROM rotas_estrada r JOIN usuarios u ON u.id = r.usuario_id JOIN veiculos v ON v.id = r.veiculo_id
+     FROM rotas_estrada r JOIN usuarios u ON u.id = r.usuario_id LEFT JOIN veiculos v ON v.id = r.veiculo_id
      WHERE r.status = 'ativa' AND r.expira_em >= CURRENT_DATE ORDER BY r.saida, r.id LIMIT ${POR_PAGINA} OFFSET ${(pg - 1) * POR_PAGINA}`);
   return {
     total, pagina: pg, porPagina: POR_PAGINA,

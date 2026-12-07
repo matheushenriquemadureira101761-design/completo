@@ -11,7 +11,7 @@ import { haBloqueio } from './moderacao.js';
 import { primeiroNome } from './assinaturas.js';
 import { garantirConversaDaCarga, avisoDoSistema } from './chat.js';
 import { criarOperacaoDeCarga } from './operacoes.js';
-import { lugar, veiculoParaCombinar } from './estrada.js';
+import { lugar, veiculoParaCombinar, veiculoDaRota } from './estrada.js';
 import { enviarPush } from './mensagens/push.js';
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
@@ -60,15 +60,15 @@ export async function publicarCarga(usuario, { carga, pesoKg = null, origemCidad
 export async function avisarMotoristasDaCarga(dono, c) {
   const { rows } = await consulta(
     `SELECT r.*, v.status AS v_status, v.cargas, v.capacidade_kg, v.disponivel_em, v.indisponiveis
-     FROM rotas_estrada r JOIN veiculos v ON v.id = r.veiculo_id JOIN usuarios u ON u.id = r.usuario_id
-     WHERE r.status = 'ativa' AND r.expira_em >= CURRENT_DATE AND v.status = 'ativo' AND u.suspenso_em IS NULL AND r.usuario_id <> $1 LIMIT 300`, [dono.id]);
+     FROM rotas_estrada r LEFT JOIN veiculos v ON v.id = r.veiculo_id JOIN usuarios u ON u.id = r.usuario_id
+     WHERE r.status = 'ativa' AND r.expira_em >= CURRENT_DATE AND (v.id IS NULL OR v.status = 'ativo') AND u.suspenso_em IS NULL AND r.usuario_id <> $1 LIMIT 300`, [dono.id]);
   const avisados = new Set();
   for (const r of rows) {
     if (avisados.has(String(r.usuario_id)) || avisados.size >= 200 || await haBloqueio(dono.id, r.usuario_id)) continue;
     const m = combinaComRota(
       { origem: { cidade: r.origem_cidade, uf: r.origem_uf }, destino: { cidade: r.destino_cidade, uf: r.destino_uf }, saida: r.saida, desvioKm: r.desvio_km },
       { carga: c.carga, pesoKg: c.peso_kg, origem: { cidade: c.origem_cidade, uf: c.origem_uf }, destino: { cidade: c.destino_cidade, uf: c.destino_uf }, dataDesejada: c.data_desejada, dataFim: c.data_fim },
-      veiculoParaCombinar({ ...r, status: r.v_status }));
+      veiculoDaRota(r));
     if (!m.ok) continue;
     avisados.add(String(r.usuario_id));
     await enviarPush(r.usuario_id, {
@@ -111,19 +111,19 @@ export async function rotasParaCarga(usuario, cargaId) {
   if (situacaoDe(c, hoje) !== 'aberta') return { itens: [] };
   const { rows } = await consulta(
     `SELECT r.*, v.status AS v_status, v.cargas, v.capacidade_kg, v.disponivel_em, v.indisponiveis, v.tipo, v.marca_modelo, u.nome, u.profissao
-     FROM rotas_estrada r JOIN veiculos v ON v.id = r.veiculo_id JOIN usuarios u ON u.id = r.usuario_id
-     WHERE r.status = 'ativa' AND r.expira_em >= $1 AND v.status = 'ativo' AND u.suspenso_em IS NULL AND r.usuario_id <> $2 ORDER BY r.saida LIMIT 300`, [hoje, usuario.id]);
+     FROM rotas_estrada r LEFT JOIN veiculos v ON v.id = r.veiculo_id JOIN usuarios u ON u.id = r.usuario_id
+     WHERE r.status = 'ativa' AND r.expira_em >= $1 AND (v.id IS NULL OR v.status = 'ativo') AND u.suspenso_em IS NULL AND r.usuario_id <> $2 ORDER BY r.saida LIMIT 300`, [hoje, usuario.id]);
   const itens = [];
   for (const r of rows) {
     if (await haBloqueio(usuario.id, r.usuario_id)) continue;
     const m = combinaComRota(
       { origem: { cidade: r.origem_cidade, uf: r.origem_uf }, destino: { cidade: r.destino_cidade, uf: r.destino_uf }, saida: r.saida, desvioKm: r.desvio_km },
       { carga: c.carga, pesoKg: c.peso_kg, origem: { cidade: c.origem_cidade, uf: c.origem_uf }, destino: { cidade: c.destino_cidade, uf: c.destino_uf }, dataDesejada: c.data_desejada, dataFim: c.data_fim },
-      veiculoParaCombinar({ ...r, status: r.v_status }));
+      veiculoDaRota(r));
     if (!m.ok) continue;
     itens.push({
       rotaId: Number(r.id), motorista: linhaDoPerfil({ nome: r.nome, profissao: r.profissao, cidade: r.origem_cidade, uf: r.origem_uf }),
-      veiculo: `${TIPOS_VEICULO[r.tipo]?.nome ?? r.tipo} · ${r.marca_modelo}`, origem: `${r.origem_cidade} - ${r.origem_uf}`, destino: `${r.destino_cidade} - ${r.destino_uf}`, saida: r.saida, pontos: m.pontos,
+      veiculo: r.marca_modelo ? `${TIPOS_VEICULO[r.tipo]?.nome ?? r.tipo} · ${r.marca_modelo}` : null, origem: `${r.origem_cidade} - ${r.origem_uf}`, destino: `${r.destino_cidade} - ${r.destino_uf}`, saida: r.saida, pontos: m.pontos,
     });
   }
   itens.sort((a, b) => b.pontos - a.pontos);

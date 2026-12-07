@@ -106,3 +106,12 @@ test('Pró liberado pela equipe sobe de plano mesmo com o teste encerrado e sem 
   assert.equal(me.situacao.acesso, true);
   assert.equal((await post(cris.token, '/veiculos', { tipo: 'bau', marcaModelo: 'VW Delivery', capacidadeKg: 6000 })).status, 201);
 });
+
+test('rota sem veículo: só diz o que leva, e o segmento é conferido', async () => {
+  const dia = somarDias(hoje, 25);
+  const ok = await post(mot.token, '/estrada', { segmentos: 'cargas_gerais', ...trecho, saida: dia });
+  assert.equal(ok.status, 201);
+  assert.equal(ok.dados.veiculoId, null);
+  assert.equal(ok.dados.segmentos, 'cargas_gerais');
+  assert.equal((await post(mot.token, '/estrada', { segmentos: 'qualquer', ...trecho, saida: dia })).status, 400);
+});

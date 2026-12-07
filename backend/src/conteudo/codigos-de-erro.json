@@ -185,5 +185,6 @@
  "veiculo_pausado": 1184,
  "webhook": 1185,
  "relato_vazio": 1186,
- "relatos_demais": 1187
+ "relatos_demais": 1187,
+ "segmentos": 1188
 }

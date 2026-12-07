@@ -97,7 +97,7 @@ export default function Inicio() {
         <View style={[estilos.hero, { paddingTop: insets.top + 12 }]}>
           <FundoHero />
           <View style={estilos.marcaLinha}>
-            <Image source={require('../../../assets/logo-abertura.png')} resizeMode="contain" accessibilityLabel="AGROVINC" style={{ width: 82, height: 60 }} />
+            <Image source={require('../../../assets/logo-sem-frase.png')} resizeMode="contain" accessibilityLabel="AGROVINC" style={{ width: 82, height: 53 }} />
             <BotaoAjuda estilo={{ marginLeft: 'auto', marginRight: 8 }} />
             <Pressable accessibilityRole="button" accessibilityLabel={avisos ? `Avisos, ${avisos} não lidos` : 'Avisos'} onPress={() => router.push('/notificacoes')} style={[estilos.perfil, { marginRight: 8 }]}>
               <Icone nome="sino" cor="#FFFFFF" t={19} />
@@ -178,9 +178,10 @@ export default function Inicio() {
               { k: 'cg', nome: 'Cargas Gerais', resumo: 'Mudanças, móveis e entregas. Cadastre o seu frete.', icone: 'fretes', params: { categoria: 'frete', segmento: 'cargas_gerais' } },
               { k: 'ag', nome: 'Agronegócio', resumo: 'Grãos, máquinas e pranchas. Cadastre o que você oferece.', icone: 'maquinas', params: { segmento: 'agronegocio' }, ouro: true },
               { k: 'se', nome: 'Serviços Especializados', resumo: 'Manutenção, operação e assistência. Cadastre o seu serviço.', icone: 'servicos', params: { categoria: 'serviço' } },
-            ].filter((t) => t.k === 'se' || !precisa).map((t) => (
+              { k: 've', nome: 'Meus veículos', resumo: 'Cadastre seus caminhões e máquinas.', icone: 'fretes', rota: '/meus-veiculos' },
+            ].filter((t) => t.k === 'se' || t.k === 've' || !precisa).map((t) => (
               <Pressable key={t.k} accessibilityRole="button" accessibilityLabel={`${t.nome}. ${t.resumo}`}
-                onPress={() => router.push({ pathname: '/(abas)/anunciar', params: t.params })}
+                onPress={() => (t.rota ? router.push(t.rota) : router.push({ pathname: '/(abas)/anunciar', params: t.params }))}
                 style={({ pressed }) => [estilos.segmento, pressed && { opacity: 0.85 }]}>
                 <View style={[estilos.segmentoIcone, { backgroundColor: t.ouro ? cor.ouroClaro : cor.verdeClaro }]}><Icone nome={t.icone} cor={cor.dourado} t={24} /></View>
                 <Text style={estilos.segmentoNome}>{t.nome}</Text>

@@ -29,6 +29,18 @@ export function veiculoParaCombinar(v) {
   return { status: v.status, cargas: v.cargas, capacidadeKg: v.capacidade_kg, disponivelEm: v.disponivel_em, indisponiveis: v.indisponiveis };
 }
 
+/**
+ * O que a rota leva, para combinar com as cargas abertas. O veículo é opcional: com veículo, vale o que ele aceita;
+ * sem veículo, vale o que a pessoa marcou na rota (cargas gerais, agronegócio ou os dois).
+ */
+export function veiculoDaRota(r) {
+  if (r.veiculo_id != null) return veiculoParaCombinar({ ...r, status: r.v_status }); // com veículo: vale o que ele aceita e a agenda dele
+  const seg = r.segmentos ?? 'ambos';
+  const cargas = r.cargas ?? Object.keys(CARGAS).filter((c) => seg === 'ambos' || CARGAS[c].segmento === seg);
+  return { status: 'ativo', cargas, capacidadeKg: r.capacidade_kg ?? null, disponivelEm: null, indisponiveis: [] };
+}
+export const SEGMENTOS_ROTA = { cargas_gerais: 'Cargas Gerais', agronegocio: 'Agronegócio', ambos: 'Cargas Gerais e Agronegócio' };
+
 const rotaParaCombinar = (r) => ({ origem: { cidade: r.origem_cidade, uf: r.origem_uf }, destino: { cidade: r.destino_cidade, uf: r.destino_uf }, saida: r.saida, desvioKm: r.desvio_km });
 
 async function notaDe(ids) {
@@ -39,14 +51,14 @@ async function notaDe(ids) {
 
 function paraTela(r, hoje) {
   return {
-    id: Number(r.id), veiculoId: Number(r.veiculo_id), veiculo: r.marca_modelo ? { tipoNome: TIPOS_VEICULO[r.tipo]?.nome ?? r.tipo, marcaModelo: r.marca_modelo, capacidadeKg: r.capacidade_kg } : undefined,
+    id: Number(r.id), veiculoId: r.veiculo_id == null ? null : Number(r.veiculo_id), segmentos: r.segmentos ?? 'ambos', segmentosNome: SEGMENTOS_ROTA[r.segmentos ?? 'ambos'], veiculo: r.marca_modelo ? { tipoNome: TIPOS_VEICULO[r.tipo]?.nome ?? r.tipo, marcaModelo: r.marca_modelo, capacidadeKg: r.capacidade_kg } : undefined,
     origem: `${r.origem_cidade} - ${r.origem_uf}`, destino: `${r.destino_cidade} - ${r.destino_uf}`, saida: r.saida, desvioKm: r.desvio_km,
     situacao: r.status === 'cancelada' ? 'cancelada' : r.expira_em < hoje ? 'expirada' : 'ativa',
   };
 }
 
 /** Publica uma rota em poucos toques. Expira na data da saída. */
-export async function publicarRota(usuario, { veiculoId, origemCidade, origemUf, destinoCidade, destinoUf, saida, desvioKm = 50 }) {
+export async function publicarRota(usuario, { veiculoId = null, segmentos = 'ambos', origemCidade, origemUf, destinoCidade, destinoUf, saida, desvioKm = 50 }) {
   exigirPerfil(usuario, 'oferece');
   const origem = lugar(origemCidade, origemUf, 'origem');
   const destino = lugar(destinoCidade, destinoUf, 'destino');
@@ -57,18 +69,22 @@ export async function publicarRota(usuario, { veiculoId, origemCidade, origemUf,
   if (diferencaDias(hoje, saida) > ANTECEDENCIA_MAX_DIAS) throw new ErroApp(400, `A saída pode ser em até ${ANTECEDENCIA_MAX_DIAS} dias.`, 'saida');
   const desvio = Number(desvioKm);
   if (!Number.isInteger(desvio) || desvio < 0 || desvio > 500) throw new ErroApp(400, 'O desvio aceito precisa estar entre 0 e 500 km.', 'desvio');
-  const v = (await consulta('SELECT * FROM veiculos WHERE id = $1', [veiculoId])).rows[0];
-  if (!v || v.status === 'removido') throw new ErroApp(404, 'Veículo não encontrado.', 'veiculo_inexistente');
-  if (String(v.dono_id) !== String(usuario.id)) throw new ErroApp(403, 'Esse veículo não é seu.', 'nao_e_dono');
-  if (v.status !== 'ativo') throw new ErroApp(400, 'Este veículo está pausado. Reative-o em "Meus veículos".', 'veiculo_pausado');
-  if (!disponivelNaData(veiculoParaCombinar(v), saida)) throw new ErroApp(409, 'Este veículo não está livre nesse dia. Escolha outra data ou mude a agenda dele em "Meus veículos".', 'veiculo_ocupado');
+  if (!SEGMENTOS_ROTA[segmentos]) throw new ErroApp(400, 'Diga se leva cargas gerais, agronegócio ou os dois.', 'segmentos');
+  let v = null; // veículo é opcional: se tiver, vai; se não tiver, a rota sai do mesmo jeito
+  if (veiculoId != null && veiculoId !== '') {
+    v = (await consulta('SELECT * FROM veiculos WHERE id = $1', [veiculoId])).rows[0];
+    if (!v || v.status === 'removido') throw new ErroApp(404, 'Veículo não encontrado.', 'veiculo_inexistente');
+    if (String(v.dono_id) !== String(usuario.id)) throw new ErroApp(403, 'Esse veículo não é seu.', 'nao_e_dono');
+    if (v.status !== 'ativo') throw new ErroApp(400, 'Este veículo está pausado. Reative-o em "Meus veículos" ou publique sem veículo.', 'veiculo_pausado');
+    if (!disponivelNaData(veiculoParaCombinar(v), saida)) throw new ErroApp(409, 'Este veículo não está livre nesse dia. Escolha outra data, publique sem veículo ou mude a agenda dele em "Meus veículos".', 'veiculo_ocupado');
+  }
   const ativas = (await consulta(`SELECT COUNT(*)::int AS n FROM rotas_estrada WHERE usuario_id = $1 AND status = 'ativa' AND expira_em >= $2`, [usuario.id, hoje])).rows[0].n;
   if (ativas >= MAX_ROTAS_ATIVAS) throw new ErroApp(409, `Você já tem ${MAX_ROTAS_ATIVAS} rotas ativas. Cancele alguma para publicar outra.`, 'muitas_rotas');
   const { rows } = await consulta(
-    `INSERT INTO rotas_estrada (usuario_id, veiculo_id, origem_cidade, origem_uf, destino_cidade, destino_uf, saida, expira_em, desvio_km)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$8) RETURNING *`,
-    [usuario.id, v.id, origem.cidade, origem.uf, destino.cidade, destino.uf, saida, desvio]);
-  const tela = paraTela({ ...rows[0], tipo: v.tipo, marca_modelo: v.marca_modelo, capacidade_kg: v.capacidade_kg }, hoje);
+    `INSERT INTO rotas_estrada (usuario_id, veiculo_id, origem_cidade, origem_uf, destino_cidade, destino_uf, saida, expira_em, desvio_km, segmentos)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$8,$9) RETURNING *`,
+    [usuario.id, v?.id ?? null, origem.cidade, origem.uf, destino.cidade, destino.uf, saida, desvio, segmentos]);
+  const tela = paraTela({ ...rows[0], tipo: v?.tipo, marca_modelo: v?.marca_modelo, capacidade_kg: v?.capacidade_kg }, hoje);
   // Avisa quem pode precisar dessa rota, mesmo com o app fechado. Se falhar, a rota continua publicada.
   avisarInteressadosNaRota(usuario, rows[0], v).catch((e) => console.warn('[Estrada] aviso da rota falhou:', e.message));
   return tela;
@@ -84,7 +100,7 @@ const dia = (d) => d.split('-').reverse().slice(0, 2).join('/');
  */
 export async function avisarInteressadosNaRota(motorista, r, v) {
   const rota = rotaParaCombinar(r);
-  const veiculo = veiculoParaCombinar(v);
+  const veiculo = v ? veiculoParaCombinar(v) : veiculoDaRota(r);
   const texto = `${primeiroNome(motorista.nome)} vai de ${r.origem_cidade} para ${r.destino_cidade} em ${dia(r.saida)}.`;
   const avisados = new Set([String(motorista.id)]);
   const bloqueados = new Set(await idsBloqueados(motorista.id));
@@ -177,7 +193,7 @@ export async function apagarAlerta(usuario, id) {
 export async function minhasRotas(usuario) {
   const hoje = agoraLocal(usuario.fuso).data;
   const { rows } = await consulta(
-    `SELECT r.*, v.tipo, v.marca_modelo, v.capacidade_kg FROM rotas_estrada r JOIN veiculos v ON v.id = r.veiculo_id
+    `SELECT r.*, v.tipo, v.marca_modelo, v.capacidade_kg FROM rotas_estrada r LEFT JOIN veiculos v ON v.id = r.veiculo_id
      WHERE r.usuario_id = $1 AND r.criado_em > NOW() - INTERVAL '60 days' ORDER BY r.saida DESC, r.id DESC LIMIT 50`, [usuario.id]);
   return rows.map((r) => paraTela(r, hoje));
 }
@@ -196,18 +212,18 @@ export async function listarRotasPublicas(usuario, { carga, data, origemCidade, 
   const hoje = agoraLocal(usuario.fuso).data;
   const { rows } = await consulta(
     `SELECT r.*, v.tipo, v.marca_modelo, v.capacidade_kg, v.cargas, v.status AS v_status, v.disponivel_em, v.indisponiveis, u.nome, u.profissao
-     FROM rotas_estrada r JOIN veiculos v ON v.id = r.veiculo_id JOIN usuarios u ON u.id = r.usuario_id
-     WHERE r.status = 'ativa' AND r.expira_em >= $1 AND v.status = 'ativo' AND u.suspenso_em IS NULL AND r.usuario_id <> $2
+     FROM rotas_estrada r LEFT JOIN veiculos v ON v.id = r.veiculo_id JOIN usuarios u ON u.id = r.usuario_id
+     WHERE r.status = 'ativa' AND r.expira_em >= $1 AND (v.id IS NULL OR v.status = 'ativo') AND u.suspenso_em IS NULL AND r.usuario_id <> $2
      ORDER BY r.saida, r.id LIMIT 200`, [hoje, usuario.id]);
   const bloqueados = new Set(await idsBloqueados(usuario.id));
   const quer = { origem: origemCidade && cidadeExiste(origemCidade, origemUf) ? { cidade: origemCidade, uf: origemUf } : null, destino: destinoCidade && cidadeExiste(destinoCidade, destinoUf) ? { cidade: destinoCidade, uf: destinoUf } : null };
   const dataOk = DATA.test(data ?? '') ? data : null;
   const notas = await notaDe([...new Set(rows.map((r) => r.usuario_id))]);
-  const fotos = await fotosDosVeiculos([...new Set(rows.map((r) => r.veiculo_id))]);
+  const fotos = await fotosDosVeiculos([...new Set(rows.map((r) => r.veiculo_id).filter((x) => x != null))]);
   const itens = [];
   for (const r of rows) {
     if (bloqueados.has(String(r.usuario_id))) continue;
-    const v = veiculoParaCombinar({ ...r, status: r.v_status });
+    const v = veiculoDaRota(r);
     if (carga && CARGAS[carga] && !aceitaCargas(v, [carga])) continue;
     if (dataOk && (Math.abs(diferencaDias(dataOk, r.saida)) > FOLGA_DIAS || !disponivelNaData(v, r.saida))) continue;
     let perto = 0;
@@ -215,7 +231,7 @@ export async function listarRotasPublicas(usuario, { carga, data, origemCidade, 
     if (quer.destino) { const km = distanciaKm(r.destino_cidade, r.destino_uf, quer.destino.cidade, quer.destino.uf); if (km == null || km > r.desvio_km) continue; perto += km; }
     const n = notas.get(String(r.usuario_id));
     itens.push({
-      ...paraTela(r, hoje), perto, foto: fotos.get(String(r.veiculo_id))?.[0]?.url ?? null,
+      ...paraTela(r, hoje), perto, foto: r.veiculo_id == null ? null : fotos.get(String(r.veiculo_id))?.[0]?.url ?? null,
       motorista: { id: Number(r.usuario_id), linha: linhaDoPerfil({ nome: r.nome, profissao: r.profissao, cidade: r.origem_cidade, uf: r.origem_uf }), nota: n?.nota ?? null, avaliacoes: n?.avaliacoes ?? 0 },
     });
   }
@@ -227,11 +243,11 @@ export async function listarRotasPublicas(usuario, { carga, data, origemCidade, 
 export async function retornoDaRota(usuario, rotaId) {
   const hoje = agoraLocal(usuario.fuso).data;
   const r = (await consulta(
-    `SELECT r.*, v.status AS v_status, v.cargas, v.capacidade_kg, v.disponivel_em, v.indisponiveis FROM rotas_estrada r JOIN veiculos v ON v.id = r.veiculo_id
+    `SELECT r.*, v.status AS v_status, v.cargas, v.capacidade_kg, v.disponivel_em, v.indisponiveis FROM rotas_estrada r LEFT JOIN veiculos v ON v.id = r.veiculo_id
      WHERE r.id = $1 AND r.usuario_id = $2`, [rotaId, usuario.id])).rows[0];
   if (!r) throw new ErroApp(404, 'Rota não encontrada.', 'rota_inexistente');
   if (r.status !== 'ativa' || r.expira_em < hoje) return { rota: { id: Number(r.id), situacao: r.status === 'cancelada' ? 'cancelada' : 'expirada' }, itens: [] };
-  const veiculo = veiculoParaCombinar({ ...r, status: r.v_status });
+  const veiculo = veiculoDaRota(r);
   const { rows } = await consulta(
     `SELECT p.*, u.nome, (SELECT status FROM interesses_carga i WHERE i.pedido_carga_id = p.id AND i.transportador_id = $2) AS meu_interesse
      FROM pedidos_carga p JOIN usuarios u ON u.id = p.contratante_id
