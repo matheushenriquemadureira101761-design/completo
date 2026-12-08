@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { api } from '../servicos/api';
-import { obterToken } from '../servicos/sessao';
+import { obterToken, lerPerfilVisitante } from '../servicos/sessao';
 import { definirPerfilAtual } from '../servicos/perfilAtual';
 
 // Cada pessoa escolhe no cadastro o que faz: oferece serviço/transporte ou precisa de serviço/frete.
@@ -11,7 +11,10 @@ import { definirPerfilAtual } from '../servicos/perfilAtual';
 export function usePerfil() {
   const [p, setP] = useState({ carregado: false, oferece: true, precisa: true, pro: false });
   const carregar = useCallback(async () => {
-    if (!(await obterToken())) { setP({ carregado: true, oferece: true, precisa: true, pro: false }); return; }
+    if (!(await obterToken())) {
+      const v = await lerPerfilVisitante(); // visitante: vale o que ele disse que vai fazer
+      setP({ carregado: true, oferece: v ? v.perfil === 'oferece' : true, precisa: v ? v.perfil === 'precisa' : true, pro: false }); return;
+    }
     try {
       const r = await api('/me');
       const novo = { oferece: Boolean(r?.usuario?.fornecedor), precisa: Boolean(r?.usuario?.contratante) };

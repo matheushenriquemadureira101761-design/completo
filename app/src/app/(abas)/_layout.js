@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Tabs } from 'expo-router/js-tabs';
 import { View } from 'react-native';
 import { api } from '../../servicos/api';
-import { obterToken } from '../../servicos/sessao';
+import { obterToken, lerPerfilVisitante } from '../../servicos/sessao';
 import { lerPerfilAtual, ouvirPerfilAtual, definirPerfilAtual } from '../../servicos/perfilAtual';
 import { Icone } from '../../componentes/icones';
 import { cor, fonte } from '../../tema';
@@ -13,7 +13,10 @@ const ABAS = [
 
 // Lê o perfil da conta (oferece / precisa). Roda ao abrir e a cada troca de aba, para a barra acertar logo depois do cadastro ou do login.
 async function atualizarPerfil() {
-  if (!(await obterToken())) { if (lerPerfilAtual()) definirPerfilAtual(null); return; }
+  if (!(await obterToken())) {
+    const v = await lerPerfilVisitante(); // visitante: a barra de baixo segue o que ele disse que vai fazer
+    definirPerfilAtual(v ? { oferece: v.perfil === 'oferece', precisa: v.perfil === 'precisa' } : null); return;
+  }
   try { const r = await api('/me'); definirPerfilAtual({ oferece: Boolean(r?.usuario?.fornecedor), precisa: Boolean(r?.usuario?.contratante) }); } catch { /* sem rede: mantém */ }
 }
 

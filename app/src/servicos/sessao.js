@@ -37,6 +37,15 @@ export async function guardarCidadeVisitante(c) {
   const v = JSON.stringify({ nome: c.nome, uf: c.uf });
   return web ? globalThis.localStorage?.setItem(CHAVE_CIDADE, v) : SecureStore.setItemAsync(CHAVE_CIDADE, v);
 }
+// O que o visitante vai fazer no app (oferece / precisa) e a idade: direciona as telas certas. Só no aparelho; nada vai ao servidor.
+const CHAVE_PERFIL_VISITANTE = 'agrovinc_perfil_visitante';
+export async function guardarPerfilVisitante(d) {
+  const v = JSON.stringify({ perfil: d.perfil, idade: d.idade });
+  return web ? globalThis.localStorage?.setItem(CHAVE_PERFIL_VISITANTE, v) : SecureStore.setItemAsync(CHAVE_PERFIL_VISITANTE, v);
+}
+export async function lerPerfilVisitante() {
+  try { const v = web ? globalThis.localStorage?.getItem(CHAVE_PERFIL_VISITANTE) : await SecureStore.getItemAsync(CHAVE_PERFIL_VISITANTE); return v ? JSON.parse(v) : null; } catch { return null; }
+}
 export async function lerCidadeVisitante() {
   try { const v = web ? globalThis.localStorage?.getItem(CHAVE_CIDADE) : await SecureStore.getItemAsync(CHAVE_CIDADE); return v ? JSON.parse(v) : null; } catch { return null; }
 }

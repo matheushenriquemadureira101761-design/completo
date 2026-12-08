@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
@@ -6,7 +6,7 @@ import Tela from '../componentes/Tela';
 import { Botao, Campo, Escolha, Rotulo, Mensagem, Titulo, Texto } from '../componentes/ui';
 import { validarCelular, formatarCelular, normalizarCelular, validarEmail, buscarCidades } from '../lib/validacao';
 import { api } from '../servicos/api';
-import { guardarRascunho } from '../servicos/sessao';
+import { guardarRascunho, lerCidadeVisitante, lerPerfilVisitante } from '../servicos/sessao';
 import { cor, fonte } from '../tema';
 
 const CANAIS = [{ valor: 'whatsapp', rotulo: 'WhatsApp' }, { valor: 'sms', rotulo: 'SMS' }, { valor: 'email', rotulo: 'E-mail' }];
@@ -28,6 +28,16 @@ export default function Entrada() {
   const [idade, setIdade] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erroGeral, setErroGeral] = useState(null);
+
+  // Quem já explorou como visitante não digita de novo: cidade, o que vai fazer e idade já vêm preenchidos.
+  useEffect(() => {
+    (async () => {
+      const c = await lerCidadeVisitante(); const p = await lerPerfilVisitante();
+      if (c) setCidade((atual) => atual ?? { nome: c.nome, uf: c.uf, estadoUf: c.uf });
+      if (p?.perfil) setPerfil((atual) => atual ?? p.perfil);
+      if (p?.idade) setIdade((atual) => atual || String(p.idade));
+    })();
+  }, []);
 
   const digitosCel = normalizarCelular(celular);
   const erroCel = digitosCel.length ? validarCelular(celular) : null;
